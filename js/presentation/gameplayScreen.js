@@ -1,8 +1,10 @@
+import { CUSTOMER_ART } from '../data/assetPaths.js';
 import { DENOMINATIONS } from '../logic/orderGenerator.js';
 
 export function createGameplayScreen(root, { onMenu, onProgress, onComplete, startSession, audio }) {
   const field = name => root.querySelector('[data-game="' + name + '"]');
   const pause = root.querySelector('#btn-gameplay-pause');
+  const character = field('character');
   const keypad = field('keypad');
   const money = field('money');
   let session;
@@ -11,6 +13,8 @@ export function createGameplayScreen(root, { onMenu, onProgress, onComplete, sta
   let finalized = false;
   let lastStage;
   let lastPhase;
+
+  character.addEventListener('error', () => { character.hidden = true; });
 
   function button(parent, label, action, value) {
     const control = document.createElement('button');
@@ -81,6 +85,17 @@ export function createGameplayScreen(root, { onMenu, onProgress, onComplete, sta
 
     const order = state.order;
     const between = state.phase === 'between';
+    if (between) {
+      character.hidden = true;
+      character.removeAttribute('src');
+    } else {
+      const art = CUSTOMER_ART[state.customer.temperament];
+      const path = art[state.index % art.length];
+      if (character.getAttribute('src') !== path) {
+        character.hidden = false;
+        character.src = path;
+      }
+    }
     const choosing = state.task === 'money';
     write('customer', between ? '' : 'Customer ' + (state.index + 1) + ' · ' + state.customer.temperament);
     const seconds = scored && !between ? state.seconds + ' s' : '';
@@ -120,7 +135,7 @@ export function createGameplayScreen(root, { onMenu, onProgress, onComplete, sta
         lastStage = null;
         lastPhase = null;
         session = startSession(mode, time);
-
+        character.removeAttribute('src');
       }
       session.setPaused(false, time);
       clearInterval(interval);
