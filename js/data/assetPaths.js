@@ -1,4 +1,4 @@
-// Bind only verified collaborator paths here.
+// Media paths resolved from the application root.
 export const AUDIO_ASSETS = Object.freeze({});
 
 const characters = Object.freeze({
@@ -24,8 +24,7 @@ export const CUSTOMER_ART = Object.freeze({
   impatient: Object.freeze([characters.impatientChild, characters.impatientAdultFemale, characters.impatientAdultMale, characters.impatientElderly]),
 });
 
-// The patient adult female original is labelled Nanay. Confirm whether it is
-// a customer or story character. The two svg-named PNGs have no verified role.
+// These assets are catalogued separately and excluded from customer portrait selection.
 export const UNASSIGNED_CHARACTER_ART = Object.freeze({
   patientAdultFemale: characters.patientAdultFemale,
   svgFemale: characters.svgFemale,

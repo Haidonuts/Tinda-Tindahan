@@ -1,6 +1,6 @@
 /**
  * Logic Layer — navigationEngine.js
- * Owns approved navigation routes, profile/intro state transitions,
+ * Owns navigation routes, profile/intro state transitions,
  * mode confirmation metadata, and Main Menu vs Gameplay exit flows.
  * Never directly accesses DOM or localStorage.
  */
@@ -271,7 +271,7 @@ export function createNavigationEngine(storageManager) {
     return getSnapshot();
   }
 
-  // --- Main Menu Exit (R-2-B: Confirm -> Thanks for Playing -> Play Again / Close Tab advisory) ---
+  // Main Menu exit leads to Thanks for Playing and the close-tab advisory.
   function requestMainMenuExit() {
     if (state.currentScreen !== SCREENS.MAIN_MENU) return getSnapshot();
     state.modal = 'main-menu-exit';

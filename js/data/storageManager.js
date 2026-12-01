@@ -92,9 +92,9 @@ export function validateProfileData(raw) {
 export function validateSettingsData(raw) {
   const defaults = {
     musicEnabled: true,
-    musicVolume: 100,   // Approved per B-4
+    musicVolume: 100,
     sfxEnabled: true,
-    sfxVolume: 100,     // Approved per B-4
+    sfxVolume: 100,
   };
 
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
