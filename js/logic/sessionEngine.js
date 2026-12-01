@@ -1,0 +1,173 @@
+import { DENOMINATIONS, shuffle } from './orderGenerator.js';
+
+const PATIENCE = {
+  relaxed: { patient: [3, 90], normal: [4, 75], impatient: [3, 60] },
+  difficult: { patient: [2, 60], normal: [3, 45], impatient: [5, 30] },
+  practice: { patient: [3, 0], normal: [4, 0], impatient: [3, 0] },
+};
+
+function hasLongImpatientRun(customers) {
+  return customers.some((customer, index) => customer.temperament === 'impatient'
+    && customers[index + 1]?.temperament === 'impatient'
+    && customers[index + 2]?.temperament === 'impatient');
+}
+
+export function scoredEnding(score) {
+  return score >= 350 ? 'playtime' : 'siesta';
+}
+
+export function createSession(orders, mode, { random = Math.random, now = performance.now() } = {}) {
+  if (orders.length !== 10 || !Object.hasOwn(PATIENCE, mode)) {
+    throw new Error('A session needs ten orders and a valid mode.');
+  }
+  const id = crypto.randomUUID();
+  const practice = mode === 'practice';
+  let completedAt = null;
+  const queue = Object.entries(PATIENCE[mode]).flatMap(([temperament, [count, seconds]]) =>
+    Array.from({ length: count }, () => ({ temperament, patience: seconds * 1000 })));
+  let rest = shuffle(queue.slice(1), random);
+  if (hasLongImpatientRun(rest)) {
+    // One alternative shuffle keeps the preference bounded and optional.
+    const alternative = shuffle(queue.slice(1), random);
+    if (!hasLongImpatientRun(alternative)) rest = alternative;
+  }
+  const customers = [queue[0], ...rest];
+  const encounters = [];
+  let task = 'total';
+  let phase = 'arrival';
+  let delay = 350;
+  let lastTime = now;
+  let remaining = customers[0].patience;
+  let input = '';
+  let pieces = [];
+  let feedback = '';
+  let score = 0;
+  let paused = false;
+  let questions = [newQuestion(orders[0].operation)];
+
+  function newQuestion(kind) {
+    return { kind, attempts: 0, firstCorrect: false, correct: false, activeMs: 0 };
+  }
+
+  function getSnapshot() {
+    return {
+      id, completedAt, mode, phase, task, feedback, input, pieces: [...pieces], score,
+      ending: phase === 'complete' && !practice ? scoredEnding(score) : null,
+      index: Math.min(encounters.length, 9),
+      order: orders[encounters.length], customer: customers[encounters.length],
+      seconds: practice ? null : Math.ceil(remaining / 1000),
+      encounters: encounters.map(encounter => ({
+        ...encounter, questions: encounter.questions.map(question => ({ ...question })),
+      })),
+    };
+  }
+
+  function finishCustomer(served) {
+    if (served && !practice) {
+      score += 10 + Math.min(10, Math.floor(10 * remaining / customers[encounters.length].patience));
+    }
+    encounters.push({ served, questions: practice ? [] : questions });
+    feedback = served ? 'Customer served!' : 'The customer ran out of patience.';
+    phase = 'between';
+    delay = 2000;
+  }
+
+  function tick(time) {
+    if (time <= lastTime) return;
+    let elapsed = time - lastTime;
+    lastTime = time;
+    while (!paused && elapsed > 0 && phase !== 'complete') {
+      if (phase === 'active') {
+        const activeTime = practice ? elapsed : Math.min(elapsed, remaining);
+        if (!practice) questions.at(-1).activeMs += activeTime;
+        elapsed -= activeTime;
+        if (!practice) {
+          remaining -= activeTime;
+          if (remaining <= 0) finishCustomer(false);
+        }
+        continue;
+      }
+      const spent = Math.min(elapsed, delay);
+      elapsed -= spent;
+      delay -= spent;
+      if (delay > 0) continue;
+      if (phase === 'between') {
+        if (encounters.length === orders.length) {
+          phase = 'complete';
+          completedAt = Date.now();
+          continue;
+        }
+        remaining = customers[encounters.length].patience;
+        task = 'total';
+        questions = [];
+        phase = 'arrival';
+        delay = 350;
+        continue;
+      }
+      if (questions.length === 0 || phase === 'transition') {
+        const kind = task === 'total' ? orders[encounters.length].operation
+          : task === 'change' ? 'subtraction' : 'money';
+        questions.push(newQuestion(kind));
+      }
+      input = '';
+      pieces = [];
+      feedback = '';
+      phase = 'active';
+    }
+  }
+
+  function setPaused(value, time) {
+    tick(time);
+    paused = value;
+  }
+
+  function act(action, value, time) {
+    tick(time);
+    if (phase !== 'active' || paused) return;
+    if (task === 'money') {
+      if (action === 'piece' && DENOMINATIONS.includes(value)) pieces.push(value);
+      if (action === 'undo') pieces.pop();
+      if (action === 'reset') pieces = [];
+      if (action !== 'confirm' || pieces.length === 0) return;
+    } else {
+      if (action === 'digit' && typeof value === 'string' && /^[0-9]$/.test(value)) input += value;
+      if (action === 'backspace') input = input.slice(0, -1);
+      if (action === 'clear') input = '';
+      if (action !== 'enter' || input === '' || !Number.isSafeInteger(Number(input))) return;
+    }
+
+    const order = orders[encounters.length];
+    const answer = task === 'money' ? pieces.reduce((sum, piece) => sum + piece, 0) : Number(input);
+    const correct = answer === (task === 'total' ? order.total : order.change);
+    const question = questions.at(-1);
+    if (!practice) {
+      question.attempts++;
+      if (question.attempts === 1) question.firstCorrect = correct;
+      question.correct = correct;
+    }
+
+    if (!correct) {
+      feedback = 'Try again.';
+      if (!practice) {
+        remaining = Math.max(0, remaining - (mode === 'relaxed' ? 2000 : 5000));
+        if (remaining === 0) finishCustomer(false);
+      }
+      return 'wrongAnswer';
+    }
+
+    if (!practice) score += 10;
+    if (task === 'money' || (task === 'change' && order.change === 0)) {
+      if (!practice && task === 'change') score += 10;
+      finishCustomer(true);
+      return 'correctAnswer';
+    }
+    task = task === 'total' ? 'change' : 'money';
+    input = '';
+    feedback = 'Correct!';
+    phase = 'transition';
+    delay = 500;
+    return 'correctAnswer';
+  }
+
+  return { getSnapshot, tick, setPaused, act };
+}

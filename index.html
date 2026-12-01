@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self'; style-src 'self'; media-src 'self'; img-src 'self';"
+  />
+  <title>Tinda-Tindahan!</title>
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Global non-blocking notice banner -->
+    <div id="pending-session-save" class="notice-banner" hidden>
+      <span role="status">Could not save a completed session. Retry to add it to My Progress.</span>
+      <button id="retry-session-save" class="btn btn-secondary" type="button">Retry Session Save</button>
+    </div>
+    <div id="global-notice" class="notice-banner" hidden role="status" aria-live="polite">
+      <span id="global-notice-text"></span>
+      <div class="notice-actions">
+        <button id="btn-retry-intro-save" type="button" class="btn btn-secondary" hidden>
+          Retry Save
+        </button>
+        <button id="btn-dismiss-notice" type="button" class="btn btn-ghost">Dismiss</button>
+      </div>
+    </div>
+
+    <!-- 1. Welcome Screen -->
+    <section data-screen="welcome" class="screen" hidden>
+      <div class="card">
+        <h1>Tinda-Tindahan!</h1>
+        <p class="subtitle">Sari-Sari Store Cashier Game</p>
+        <div class="btn-group">
+          <button id="btn-welcome-start" type="button" class="btn btn-primary">Start</button>
+          <button id="btn-welcome-how-to-play" type="button" class="btn btn-secondary">How to Play</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Player Information / Registration -->
+    <section data-screen="profile-register" class="screen" hidden>
+      <div class="card">
+        <h2>Player Information</h2>
+        <form id="form-profile-register" class="form-stack" novalidate>
+          <label class="field">
+            <span>Username</span>
+            <input id="reg-username" name="username" type="text" maxlength="30" required />
+          </label>
+          <label class="field">
+            <span>Age</span>
+            <input id="reg-age" name="age" type="number" min="1" max="100" step="1" required />
+          </label>
+          <fieldset class="grade-picker">
+            <legend>Grade Level</legend>
+            <label><input type="radio" name="gradeLevel" value="1"><span>1</span></label>
+            <label><input type="radio" name="gradeLevel" value="2"><span>2</span></label>
+            <label><input type="radio" name="gradeLevel" value="3"><span>3</span></label>
+            <label><input type="radio" name="gradeLevel" value="4"><span>4</span></label>
+            <label><input type="radio" name="gradeLevel" value="5"><span>5</span></label>
+            <label><input type="radio" name="gradeLevel" value="6"><span>6</span></label>
+          </fieldset>
+          <p id="register-error" class="error-text" role="alert"></p>
+          <button type="submit" class="btn btn-primary">Save Profile</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- 3. Introductory Video (B-1) -->
+    <section data-screen="intro-video" class="screen" hidden>
+      <div class="card card-wide">
+        <h2>Welcome to the Store!</h2>
+        <div class="video-frame">
+          <video
+            id="intro-video-el"
+            src="./assets/video/Mother_asking_child_to_manage_9b943364.mp4"
+            playsinline
+            preload="auto"
+          ></video>
+        </div>
+        <p id="intro-status-text" class="status-text" aria-live="polite"></p>
+        <div class="btn-group">
+          <button id="btn-play-intro" type="button" class="btn btn-primary" hidden>
+            Play Introduction
+          </button>
+          <button id="btn-skip-intro" type="button" class="btn btn-secondary">Skip</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Main Menu -->
+    <section data-screen="main-menu" class="screen" hidden>
+      <div class="card">
+        <h1>Tinda-Tindahan!</h1>
+        <p class="subtitle">Main Menu</p>
+        <div class="btn-stack">
+          <button id="btn-menu-play" type="button" class="btn btn-primary">Play</button>
+          <button id="btn-menu-how-to-play" type="button" class="btn btn-secondary">How to Play</button>
+          <button id="btn-menu-my-progress" type="button" class="btn btn-secondary">My Progress</button>
+          <button id="btn-menu-settings" type="button" class="btn btn-secondary">Settings</button>
+          <button id="btn-menu-exit" type="button" class="btn btn-danger">Exit</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Thanks for Playing (R-2-B) -->
+    <section data-screen="thanks-for-playing" class="screen" hidden>
+      <div class="card">
+        <h2>Thanks for Playing!</h2>
+        <p>Your profile, settings, and completed progress remain saved in this browser.</p>
+        <div class="btn-group">
+          <button id="btn-thanks-play-again" type="button" class="btn btn-primary">Play Again</button>
+          <button id="btn-thanks-close-tab" type="button" class="btn btn-secondary">Close Tab</button>
+        </div>
+        <p id="thanks-close-advisory" class="advisory-text" hidden>
+          You may now close this browser tab manually.
+        </p>
+      </div>
+    </section>
+
+    <!-- 6. Mode Selection -->
+    <section data-screen="mode-selection" class="screen" hidden>
+      <div class="card">
+        <h2>Select Game Mode</h2>
+        <div class="btn-stack">
+          <button type="button" class="btn btn-primary" data-select-mode="relaxed">Relaxed Mode</button>
+          <button type="button" class="btn btn-primary" data-select-mode="difficult">Difficult Mode</button>
+          <button type="button" class="btn btn-secondary" data-select-mode="practice">Practice Mode</button>
+          <button id="btn-mode-selection-back" type="button" class="btn btn-ghost">Back</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. Mode Confirmation -->
+    <section data-screen="mode-confirmation" class="screen" hidden>
+      <div class="card">
+        <h2 id="confirm-mode-name">Mode Name</h2>
+        <p id="confirm-mode-description" class="description-text"></p>
+        <div class="btn-group">
+          <button id="btn-mode-confirm-start" type="button" class="btn btn-primary">Start Game</button>
+          <button id="btn-mode-confirm-back" type="button" class="btn btn-secondary">Back</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. Gameplay Shell (Placeholder for Stages 2-4) -->
+    <section data-screen="gameplay" class="screen" hidden>
+      <div class="card card-wide">
+        <h2 id="gameplay-mode-label"></h2>
+        <div data-game="session">
+          <p data-game="stars" aria-label="Customer stars"></p>
+          <p data-game="score"></p>
+          <div data-game="play">
+            <p><strong data-game="customer"></strong> <span data-game="timer-top"></span></p>
+            <ul data-game="items"></ul>
+            <p data-game="payment"></p>
+            <p data-game="feedback" role="status"></p>
+            <div data-game="interaction">
+              <h3 data-game="question"></h3>
+              <div data-game="numeric">
+                <p>Answer <output data-game="answer"></output></p>
+                <p>Calculator <output data-game="calculator"></output></p>
+              </div>
+              <fieldset data-game="keypad"><legend>Calculator keypad</legend></fieldset>
+              <fieldset data-game="money" hidden><legend>Change denominations</legend></fieldset>
+              <p data-game="selected" hidden></p>
+              <p data-game="timer-bottom"></p>
+            </div>
+          </div>
+          <div data-game="result" hidden>
+            <h3 data-game="result-title"></h3>
+            <p data-game="summary"></p>
+            <p data-game="story"></p>
+            <div class="btn-group">
+              <button data-game="continue" class="btn btn-primary" type="button">Continue</button>
+              <button data-game="menu" class="btn btn-secondary" type="button">Return to Main Menu</button>
+              <button data-game="progress" class="btn btn-secondary" type="button">My Progress</button>
+            </div>
+          </div>
+        </div>
+        <div class="btn-group">
+          <button id="btn-gameplay-pause" type="button" class="btn btn-secondary">Pause Game</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 9. Pause Menu (In-Game) -->
+    <section data-screen="pause-menu" class="screen" hidden>
+      <div class="card">
+        <h2>Game Paused</h2>
+        <div class="btn-stack">
+          <button id="btn-pause-resume" type="button" class="btn btn-primary">Resume Game</button>
+          <button id="btn-pause-how-to-play" type="button" class="btn btn-secondary">How to Play</button>
+          <button id="btn-pause-exit-game" type="button" class="btn btn-danger">Exit Game</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 10. How to Play (Content Deferred / Placeholder) -->
+    <section data-screen="how-to-play" class="screen" hidden>
+      <div class="card">
+        <h2>How to Play</h2>
+        <p class="placeholder-note">
+          Tutorial content is currently deferred. Navigation returns you to the screen you came from.
+        </p>
+        <button id="btn-how-to-play-back" type="button" class="btn btn-secondary">Back</button>
+      </div>
+    </section>
+
+    <!-- 11. My Progress (Shell Placeholder) -->
+    <section data-screen="my-progress" class="screen" hidden>
+      <div class="card card-wide">
+        <h2>My Progress</h2>
+        <div class="profile-summary">
+          <h3>Player Profile</h3>
+          <p>Username: <strong id="progress-username"></strong></p>
+          <p>Age: <strong id="progress-age"></strong></p>
+          <p>Grade Level: <strong id="progress-grade"></strong></p>
+          <button id="btn-open-profile-edit" type="button" class="btn btn-secondary">Edit Profile</button>
+        </div>
+        <p data-progress="warning" role="status" hidden>Some saved session data could not be read.</p>
+        <div data-progress="overview">
+          <h3>Learning Statistics</h3>
+          <dl>
+            <dt>First-Attempt Accuracy</dt><dd data-progress="first"></dd>
+            <dt>Eventual Completion Accuracy</dt><dd data-progress="eventual"></dd>
+            <dt>Completed scored games</dt><dd data-progress="games"></dd>
+            <dt>Addition</dt><dd data-progress="addition"></dd>
+            <dt>Multiplication</dt><dd data-progress="multiplication"></dd>
+            <dt>Subtraction</dt><dd data-progress="subtraction"></dd>
+            <dt>Money selection</dt><dd data-progress="money"></dd>
+            <dt>Relaxed Mode trend</dt><dd data-progress="relaxed-trend"></dd>
+            <dt>Difficult Mode trend</dt><dd data-progress="difficult-trend"></dd>
+          </dl>
+          <h3>Session History</h3>
+          <label>Game mode
+            <select data-progress="filter">
+              <option value="all">All Game Modes</option>
+              <option value="relaxed">Relaxed Mode</option>
+              <option value="difficult">Difficult Mode</option>
+            </select>
+          </label>
+          <p data-progress="empty">No completed scored sessions.</p>
+          <ul data-progress="history"></ul>
+        </div>
+        <div data-progress="detail" hidden>
+          <h3>Session Details</h3>
+          <p data-progress="detail-score"></p>
+          <p data-progress="detail-accuracy"></p>
+          <ol data-progress="detail-customers"></ol>
+          <button data-progress="detail-back" class="btn btn-ghost" type="button">Back to Session History</button>
+        </div>
+        <button id="btn-my-progress-back" type="button" class="btn btn-ghost">Back to Main Menu</button>
+      </div>
+    </section>
+
+    <!-- 12. Profile Edit (Reached only from My Progress) -->
+    <section data-screen="profile-edit" class="screen" hidden>
+      <div class="card">
+        <h2>Edit Profile</h2>
+        <form id="form-profile-edit" class="form-stack" novalidate>
+          <label class="field">
+            <span>Username</span>
+            <input id="edit-username" name="username" type="text" maxlength="30" required />
+          </label>
+          <label class="field">
+            <span>Age</span>
+            <input id="edit-age" name="age" type="number" min="1" max="100" step="1" required />
+          </label>
+          <fieldset class="grade-picker">
+            <legend>Grade Level</legend>
+            <label><input type="radio" name="gradeLevel" value="1"><span>1</span></label>
+            <label><input type="radio" name="gradeLevel" value="2"><span>2</span></label>
+            <label><input type="radio" name="gradeLevel" value="3"><span>3</span></label>
+            <label><input type="radio" name="gradeLevel" value="4"><span>4</span></label>
+            <label><input type="radio" name="gradeLevel" value="5"><span>5</span></label>
+            <label><input type="radio" name="gradeLevel" value="6"><span>6</span></label>
+          </fieldset>
+          <p id="edit-error" class="error-text" role="alert"></p>
+          <div class="btn-group">
+            <button type="submit" class="btn btn-primary">Save Changes</button>
+            <button id="btn-edit-profile-cancel" type="button" class="btn btn-secondary">Cancel</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- 13. Audio Settings -->
+    <section data-screen="settings" class="screen" hidden>
+      <div class="card">
+        <h2>Settings</h2>
+        <div class="settings-list">
+          <div class="setting-row">
+            <span>Background Music</span>
+            <button id="setting-bgm-toggle-status" aria-label="Background Music" class="btn btn-secondary" type="button" aria-pressed="true">On</button>
+          </div>
+          <label class="setting-row">
+            <span>Music Volume (<span id="setting-bgm-volume-value">100%</span>)</span>
+            <input id="setting-bgm-volume" type="range" min="0" max="100" value="100" />
+          </label>
+          <div class="setting-row">
+            <span>Sound Effects</span>
+            <button id="setting-sfx-toggle-status" aria-label="Sound Effects" class="btn btn-secondary" type="button" aria-pressed="true">On</button>
+          </div>
+          <label class="setting-row">
+            <span>Sound Effects Volume (<span id="setting-sfx-volume-value">100%</span>)</span>
+            <input id="setting-sfx-volume" type="range" min="0" max="100" value="100" />
+          </label>
+        </div>
+        <button id="btn-settings-back" type="button" class="btn btn-secondary">Back to Main Menu</button>
+      </div>
+    </section>
+
+    <!-- Modal: Main Menu Exit Confirmation (R-2-B) -->
+    <div id="modal-main-menu-exit" class="modal-backdrop" hidden role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <h3>Exit Game?</h3>
+        <p>Are you sure you want to exit? Your profile and saved progress will be kept.</p>
+        <div class="btn-group">
+          <button id="btn-main-exit-confirm" type="button" class="btn btn-danger">Exit</button>
+          <button id="btn-main-exit-cancel" type="button" class="btn btn-secondary">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Gameplay Exit Confirmation (Pause Menu -> Exit Game) -->
+    <div id="modal-gameplay-exit" class="modal-backdrop" hidden role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <h3>Exit Active Game?</h3>
+        <p>Unsaved progress in this session will be discarded. Return to Main Menu?</p>
+        <div class="btn-group">
+          <button id="btn-gameplay-exit-confirm" type="button" class="btn btn-danger">Exit to Main Menu</button>
+          <button id="btn-gameplay-exit-cancel" type="button" class="btn btn-secondary">Continue Playing</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
