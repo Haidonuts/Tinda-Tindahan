@@ -152,6 +152,7 @@
           <p data-game="stars" aria-label="Customer stars"></p>
           <p data-game="score"></p>
           <div data-game="play">
+            <img data-game="character" alt="" hidden>
             <p><strong data-game="customer"></strong> <span data-game="timer-top"></span></p>
             <ul data-game="items"></ul>
             <p data-game="payment"></p>
@@ -313,10 +314,11 @@
     </section>
 
     <!-- Modal: Main Menu Exit Confirmation (R-2-B) -->
-    <div id="modal-main-menu-exit" class="modal-backdrop" hidden role="dialog" aria-modal="true">
+    <div id="modal-main-menu-exit" class="modal-backdrop" hidden role="dialog" aria-modal="true"
+      aria-labelledby="modal-main-menu-title" aria-describedby="modal-main-menu-description">
       <div class="modal-card">
-        <h3>Exit Game?</h3>
-        <p>Are you sure you want to exit? Your profile and saved progress will be kept.</p>
+        <h3 id="modal-main-menu-title">Exit Game?</h3>
+        <p id="modal-main-menu-description">Are you sure you want to exit? Your profile and saved progress will be kept.</p>
         <div class="btn-group">
           <button id="btn-main-exit-confirm" type="button" class="btn btn-danger">Exit</button>
           <button id="btn-main-exit-cancel" type="button" class="btn btn-secondary">Cancel</button>
@@ -325,10 +327,11 @@
     </div>
 
     <!-- Modal: Gameplay Exit Confirmation (Pause Menu -> Exit Game) -->
-    <div id="modal-gameplay-exit" class="modal-backdrop" hidden role="dialog" aria-modal="true">
+    <div id="modal-gameplay-exit" class="modal-backdrop" hidden role="dialog" aria-modal="true"
+      aria-labelledby="modal-gameplay-title" aria-describedby="modal-gameplay-description">
       <div class="modal-card">
-        <h3>Exit Active Game?</h3>
-        <p>Unsaved progress in this session will be discarded. Return to Main Menu?</p>
+        <h3 id="modal-gameplay-title">Exit Active Game?</h3>
+        <p id="modal-gameplay-description">Unsaved progress in this session will be discarded. Return to Main Menu?</p>
         <div class="btn-group">
           <button id="btn-gameplay-exit-confirm" type="button" class="btn btn-danger">Exit to Main Menu</button>
           <button id="btn-gameplay-exit-cancel" type="button" class="btn btn-secondary">Continue Playing</button>

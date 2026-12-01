@@ -21,8 +21,35 @@ export function createScreenManager({ navigationEngine, introPlayer, tracker, st
   const dismissNoticeBtn = document.getElementById('btn-dismiss-notice');
 
   // Modals
-  const mainMenuExitModal = document.getElementById('modal-main-menu-exit');
-  const gameplayExitModal = document.getElementById('modal-gameplay-exit');
+  const exitDialogs = {
+    'main-menu-exit': {
+      element: document.getElementById('modal-main-menu-exit'),
+      opener: document.getElementById('btn-menu-exit'),
+      cancel: document.getElementById('btn-main-exit-cancel'),
+    },
+    'gameplay-exit': {
+      element: document.getElementById('modal-gameplay-exit'),
+      opener: document.getElementById('btn-pause-exit-game'),
+      cancel: document.getElementById('btn-gameplay-exit-cancel'),
+    },
+  };
+  let currentDialog = null;
+  for (const { element, cancel } of Object.values(exitDialogs)) {
+    element.addEventListener('keydown', event => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        cancel.click();
+      }
+      if (event.key !== 'Tab') return;
+      const controls = element.querySelectorAll('button:not(:disabled)');
+      const first = controls[0];
+      const last = controls[controls.length - 1];
+      if (event.shiftKey ? document.activeElement === first : document.activeElement === last) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      }
+    });
+  }
 
   // Thanks for Playing advisory
   const closeTabAdvisoryEl = document.getElementById('thanks-close-advisory');
@@ -95,11 +122,27 @@ export function createScreenManager({ navigationEngine, introPlayer, tracker, st
     if (lastScreen === SCREENS.MY_PROGRESS) progress.render();
 
     // 3. Modals
-    if (mainMenuExitModal) {
-      mainMenuExitModal.hidden = snapshot.modal !== 'main-menu-exit';
-    }
-    if (gameplayExitModal) {
-      gameplayExitModal.hidden = snapshot.modal !== 'gameplay-exit';
+    const nextDialog = exitDialogs[snapshot.modal] ?? null;
+    if (nextDialog !== currentDialog) {
+      const previousDialog = currentDialog;
+      if (previousDialog) previousDialog.element.hidden = true;
+      currentDialog = nextDialog;
+      const shell = (currentDialog ?? previousDialog).element.parentElement;
+      for (const child of shell.children) {
+        child.inert = Boolean(currentDialog && child !== currentDialog.element);
+      }
+      if (currentDialog) {
+        currentDialog.element.hidden = false;
+        currentDialog.cancel.focus();
+      } else if (!previousDialog.opener.closest('[hidden]')) {
+        previousDialog.opener.focus();
+      } else {
+        const heading = screenEls.get(snapshot.currentScreen)?.querySelector('h1, h2');
+        if (heading) {
+          heading.tabIndex = -1;
+          heading.focus();
+        }
+      }
     }
 
     // 4. Notice banner
