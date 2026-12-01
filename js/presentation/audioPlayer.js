@@ -1,4 +1,8 @@
-export function createAudioPlayer(paths, makeAudio = path => new Audio(path)) {
+export function createAudioPlayer(paths, makeAudio = path => new Audio(path), clock = {
+  now: () => performance.now(),
+  setInterval: (callback, delay) => setInterval(callback, delay),
+  clearInterval: handle => clearInterval(handle),
+}) {
   const clips = Object.fromEntries(Object.entries(paths).map(([name, path]) => [name, makeAudio(path)]));
   const music = clips.background;
   const ending = clips.ending;
@@ -6,6 +10,7 @@ export function createAudioPlayer(paths, makeAudio = path => new Audio(path)) {
   let settings;
   let unlocked = false;
   let endingActive = false;
+  let endingAttempt = 0;
   let introActive = false;
   let fade = null;
   let gain = 1;
@@ -14,8 +19,17 @@ export function createAudioPlayer(paths, makeAudio = path => new Audio(path)) {
     clip?.play()?.catch(() => {});
   }
 
+  function cancelFade() {
+    if (fade !== null) clock.clearInterval(fade);
+    fade = null;
+  }
+
   function update(next) {
     settings = next;
+    if (!settings.musicEnabled) {
+      cancelFade();
+      gain = 1;
+    }
     for (const [key, clip] of Object.entries(clips)) {
       if (key !== 'background' && key !== 'ending') {
         clip.volume = settings.sfxVolume / 100;
@@ -27,6 +41,7 @@ export function createAudioPlayer(paths, makeAudio = path => new Audio(path)) {
       if (endingActive && !settings.musicEnabled) {
         ending.pause();
         endingActive = false;
+        endingAttempt++;
       }
     }
     if (music) {
@@ -49,28 +64,34 @@ export function createAudioPlayer(paths, makeAudio = path => new Audio(path)) {
   }
 
   function resumeWithFade() {
+    if (!endingActive) return;
     endingActive = false;
+    ending.pause();
     if (!settings?.musicEnabled || !music) return;
-    clearInterval(fade);
+    cancelFade();
     gain = 0;
     update(settings);
-    const start = performance.now();
-    fade = setInterval(() => {
-      gain = Math.min(1, (performance.now() - start) / 1000);
+    const start = clock.now();
+    fade = clock.setInterval(() => {
+      gain = Math.min(1, (clock.now() - start) / 1000);
       music.volume = gain * settings.musicVolume / 100;
-      if (gain === 1) clearInterval(fade);
+      if (gain === 1) cancelFade();
     }, 30);
   }
 
   ending?.addEventListener('ended', resumeWithFade);
-  ending?.addEventListener('error', () => { if (endingActive) resumeWithFade(); });
+  ending?.addEventListener('error', resumeWithFade);
 
   function playEnding() {
     if (!ending || !settings?.musicEnabled || !unlocked) return;
+    cancelFade();
     endingActive = true;
+    const attempt = ++endingAttempt;
     update(settings);
     ending.currentTime = 0;
-    ending.play()?.catch(resumeWithFade);
+    ending.play()?.catch(() => {
+      if (attempt === endingAttempt) resumeWithFade();
+    });
   }
 
   function setIntro(active) {

@@ -1,10 +1,13 @@
 // Match whole words or bounded phrases so names containing a fragment are allowed.
 const blocked = [
   'fuck', 'fucker', 'fucking', 'shit', 'bullshit', 'bitch', 'asshole', 'motherfucker',
-  'bastard', 'dickhead', 'cunt', 'whore', 'slut', 'porn', 'nigger', 'nigga', 'faggot',
+  'bastard', 'dick', 'dickhead', 'cunt', 'whore', 'slut', 'porn', 'nigger', 'nigga', 'faggot',
+  'piss', 'douchebag', 'jackass', 'dumbass', 'dipshit', 'wanker', 'twat', 'blowjob', 'handjob',
   'putangina', 'putang ina', 'tangina', 'pakyu', 'gago', 'gaga', 'tanga', 'bobo',
   'boba', 'ulol', 'gunggong', 'punyeta', 'pucha', 'leche', 'hayop ka', 'kantot',
   'kantutan', 'kupal', 'burat', 'pekpek', 'tite', 'titi', 'pokpok', 'sira ulo',
+  'puta', 'bwisit', 'buwisit', 'lintik', 'tarantado', 'tarantada',
+  'hinayupak', 'ungas', 'engot', 'inutil', 'bilat', 'iyot',
 ];
 
 const substitutions = { '0': 'o', '1': '[il]', '2': 'z', '3': 'e', '4': 'a',
@@ -18,7 +21,9 @@ const patterns = blocked.map(term => {
       .map(([symbol]) => symbol === '$' ? '\\$' : symbol);
     return '(?:' + [letter, ...alternatives].join('|') + ')';
   }).join(separator);
-  return new RegExp('(?:^|[^\\p{L}\\p{N}])' + pattern + '(?=$|[^\\p{L}\\p{N}])', 'u');
+  // Numeric decorations are permitted at either edge of an otherwise blocked token.
+  return new RegExp('(?:^|[^\\p{L}\\p{N}])\\p{N}*' + pattern
+    + '\\p{N}*(?=$|[^\\p{L}\\p{N}])', 'u');
 });
 
 export function hasInappropriateLanguage(username) {

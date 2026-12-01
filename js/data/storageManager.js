@@ -40,7 +40,7 @@ export function validateProfileData(raw) {
   }
 
   const username = typeof raw.username === 'string' ? raw.username.trim() : '';
-  if (!username) {
+  if (!username || /^[\p{White_Space}\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}]*$/u.test(username)) {
     errors.push('Please enter your username.');
   } else if (username.length > 30) {
     errors.push('Choose a username with 30 characters or fewer.');

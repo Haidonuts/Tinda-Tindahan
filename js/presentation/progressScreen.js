@@ -1,5 +1,20 @@
 import { accuracy } from '../logic/progressMetrics.js';
 
+export function describeCustomerTasks({ served, questions }) {
+  const labels = ['Purchase total', 'Change calculation', 'Money selection'];
+  return labels.map((label, index) => {
+    const question = questions[index];
+    if (!question) {
+      const automatic = index === 2 && served && questions.length === 2;
+      return label + ': ' + (automatic ? 'completed automatically (exact payment)' : 'unreached');
+    }
+    const result = question.correct ? 'correct' : question.attempts ? 'incorrect' : 'unanswered';
+    const operation = index === 0 ? ' (' + question.kind + ')' : '';
+    return label + operation + ': ' + result + ', ' + question.attempts
+      + ' attempt(s), ' + (question.activeMs / 1000).toFixed(1) + 's';
+  });
+}
+
 export function createProgressScreen(root, tracker) {
   const field = name => root.querySelector('[data-progress="' + name + '"]');
   const filter = field('filter');
@@ -35,9 +50,7 @@ export function createProgressScreen(root, tracker) {
       field('detail-customers').replaceChildren(...selected.encounters.map((encounter, index) => {
         const row = document.createElement('li');
         row.textContent = 'Customer ' + (index + 1) + (encounter.served ? ' · Served' : ' · Missed')
-          + ' · ' + encounter.questions.map(question => question.kind + ': '
-            + (question.correct ? 'correct' : question.attempts ? 'incorrect' : 'unanswered')
-            + ', ' + question.attempts + ' attempt(s), ' + (question.activeMs / 1000).toFixed(1) + 's').join(' · ');
+          + ' · ' + describeCustomerTasks(encounter).join(' · ');
         return row;
       }));
       return;

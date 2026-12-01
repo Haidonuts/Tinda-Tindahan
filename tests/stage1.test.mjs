@@ -281,3 +281,14 @@ test('audio categories persist independently and toggling off retains volume', (
   const reloaded = createNavigationEngine(createStorageManager(backend)).init();
   assert.deepEqual(reloaded.settings, { musicEnabled: false, musicVolume: 37, sfxEnabled: true, sfxVolume: 49 });
 });
+
+test('username filtering detects numeric decorations and invisible-only names without rejecting legitimate names', () => {
+  const profile = { age: 10, gradeLevel: 4 };
+  for (const username of ['fuck123', '123FUCK', '42g4g0123', 'gago123', 'D0ucheb4g9', 'tarantado123',
+    '123buwisit', '\u200b\u200d\u2060', '\u0000\t\u00a0', '\u115f\u034f\ufe0f']) {
+    assert.equal(validateProfileData({ ...profile, username }).valid, false, JSON.stringify(username));
+  }
+  for (const username of ['Dickson', 'Cassidy', '123Dickson', 'Cassidy123', 'José #2', '🌟']) {
+    assert.equal(validateProfileData({ ...profile, username }).valid, true, username);
+  }
+});

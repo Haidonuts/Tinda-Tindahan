@@ -144,3 +144,16 @@ test('trend changes at exactly plus or minus two percentage points remain stable
     assert.equal(trends([...group(latest), ...group(previous)], 'relaxed'), expected);
   }
 });
+
+test('Session Details distinguishes unanswered, unreached, and automatic exact payment', async () => {
+  const { describeCustomerTasks } = await import('../js/presentation/progressScreen.js');
+  const total = { kind: 'addition', correct: true, firstCorrect: true, attempts: 1, activeMs: 500 };
+  const change = { kind: 'subtraction', correct: false, firstCorrect: false, attempts: 0, activeMs: 2000 };
+  const missed = describeCustomerTasks({ served: false, questions: [total, change] });
+  assert.match(missed[1], /Change calculation: unanswered/);
+  assert.equal(missed[2], 'Money selection: unreached');
+
+  const encounter = { served: true, questions: [total, { ...change, correct: true, firstCorrect: true, attempts: 1 }] };
+  assert.equal(describeCustomerTasks(encounter)[2], 'Money selection: completed automatically (exact payment)');
+  assert.deepEqual(accuracy([{ encounters: [encounter] }], 'money'), { attempted: 0, first: 0, eventual: 0 });
+});

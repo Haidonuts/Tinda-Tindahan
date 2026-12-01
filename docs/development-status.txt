@@ -52,3 +52,21 @@ Remaining work and decisions
 Checkpoint scope
 - This checkpoint supersedes the pre-update working checkpoint and includes
   the owner-approved specification update.
+
+
+Second independent audit follow-up
+- The published checkpoint passed independent checksum verification of 22
+  application/test files and all 33 tests on Node.js 22.16.0. The auditor
+  gave a conditional pass to proceed toward Stage 6.
+- Local follow-up extends best-effort username filtering, tests registered
+  media callbacks and fade/error behavior with simulated media, and labels
+  unanswered, unreached, and exact-payment tasks in Session Details.
+- Pending audio cue decisions: a wrong submission that exhausts patience
+  can currently emit both Wrong Answer and Time-up. Confirm whether both
+  should play and in which order, together with the separate Success and
+  Failure triggers. The current cue sequence was preserved.
+- Stage 6 acceptance includes keyboard-only modal checks (entry focus,
+  Tab/Shift+Tab containment, Escape behavior, and focus restoration), visible
+  focus, responsive layouts, and text/control contrast. After verified
+  assets are bound, check actual audio playback and ending fade-in, autoplay
+  restrictions, and CSP compatibility in the intended hosting configuration.
