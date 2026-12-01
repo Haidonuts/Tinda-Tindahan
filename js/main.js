@@ -20,7 +20,7 @@ const navigationEngine = createNavigationEngine(storageManager);
 const audio = createAudioPlayer(AUDIO_ASSETS);
 document.addEventListener('click', event => {
   audio.unlock();
-  if (event.target.closest('button')) audio.effect('click');
+  if (event.target.closest('button:not(:disabled):not([aria-disabled="true"])')) audio.effect('click');
 }, { capture: true });
 
 let screenManager = null;

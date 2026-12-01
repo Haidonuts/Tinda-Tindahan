@@ -150,7 +150,10 @@ export function createSession(orders, mode, { random = Math.random, now = perfor
       feedback = 'Try again.';
       if (!practice) {
         remaining = Math.max(0, remaining - (mode === 'relaxed' ? 2000 : 5000));
-        if (remaining === 0) finishCustomer(false);
+        if (remaining === 0) {
+          finishCustomer(false);
+          return;
+        }
       }
       return 'wrongAnswer';
     }

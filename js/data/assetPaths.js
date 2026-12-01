@@ -19,14 +19,12 @@ const characters = Object.freeze({
 });
 
 export const CUSTOMER_ART = Object.freeze({
-  patient: Object.freeze([characters.patientChild, characters.patientAdultMale, characters.patientElderlyFemale]),
+  patient: Object.freeze([characters.patientChild, characters.patientAdultFemale, characters.patientAdultMale, characters.patientElderlyFemale]),
   normal: Object.freeze([characters.normalChild, characters.normalAdultFemale, characters.normalAdultMale, characters.normalElderly]),
   impatient: Object.freeze([characters.impatientChild, characters.impatientAdultFemale, characters.impatientAdultMale, characters.impatientElderly]),
 });
 
-// These assets are catalogued separately and excluded from customer portrait selection.
-export const UNASSIGNED_CHARACTER_ART = Object.freeze({
-  patientAdultFemale: characters.patientAdultFemale,
-  svgFemale: characters.svgFemale,
-  svgMale: characters.svgMale,
+export const STORY_ART = Object.freeze({
+  mother: characters.svgFemale,
+  child: characters.svgMale,
 });
