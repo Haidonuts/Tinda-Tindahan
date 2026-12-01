@@ -12,12 +12,4 @@ python3 -m http.server 8000 --bind 127.0.0.1
 
 Open `http://127.0.0.1:8000/` in your browser.
 
-## Run tests
-
-Use Node.js 22 or later:
-
-```sh
-node --test tests/*.test.mjs
-```
-
 The game uses HTML, CSS, and vanilla JavaScript. There is no build step.

@@ -161,7 +161,7 @@ export function createScreenManager({ navigationEngine, introPlayer, tracker, st
       }
     }
 
-    // 5. Mode Confirmation & Gameplay Placeholder labels
+    // Mode confirmation and gameplay labels
     if (snapshot.selectedMode) {
       if (modeNameEl) modeNameEl.textContent = snapshot.selectedMode.name;
       if (modeDescEl) modeDescEl.textContent = snapshot.selectedMode.description;
@@ -224,14 +224,14 @@ export function createScreenManager({ navigationEngine, introPlayer, tracker, st
   bindClick('btn-menu-settings', () => render(navigationEngine.openSettings()));
   bindClick('btn-menu-exit', () => render(navigationEngine.requestMainMenuExit()));
 
-  // Main Menu Exit Modal (R-2-B)
+  // Main Menu exit confirmation
   bindClick('btn-main-exit-cancel', () => render(navigationEngine.cancelMainMenuExit()));
   bindClick('btn-main-exit-confirm', () => {
     if (closeTabAdvisoryEl) closeTabAdvisoryEl.hidden = true;
     render(navigationEngine.confirmMainMenuExit());
   });
 
-  // Thanks for Playing (R-2-B)
+  // Thanks for Playing
   bindClick('btn-thanks-play-again', () => render(navigationEngine.playAgainFromThanks()));
   bindClick('btn-thanks-close-tab', () => {
     if (closeTabAdvisoryEl) {
@@ -249,7 +249,7 @@ export function createScreenManager({ navigationEngine, introPlayer, tracker, st
   bindClick('btn-mode-confirm-back', () => render(navigationEngine.backFromModeConfirmation()));
   bindClick('btn-mode-confirm-start', () => render(navigationEngine.startGameplayShell()));
 
-  // Gameplay Shell & Pause Menu (separate from Main Menu Exit)
+  // Gameplay and Pause Menu controls
   bindClick('btn-gameplay-pause', () => render(navigationEngine.pauseGame()));
   bindClick('btn-pause-resume', () => render(navigationEngine.resumeGame()));
   bindClick('btn-pause-how-to-play', () => render(navigationEngine.openHowToPlay()));
