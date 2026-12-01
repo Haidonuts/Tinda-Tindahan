@@ -1,6 +1,19 @@
 import { CUSTOMER_ART } from '../data/assetPaths.js';
 import { DENOMINATIONS } from '../logic/orderGenerator.js';
 
+export function createPortraitSelector(random = Math.random) {
+  let lastIndex = -1;
+  let portrait;
+  return (index, temperament) => {
+    if (index !== lastIndex) {
+      const eligible = CUSTOMER_ART[temperament].filter(path => path !== portrait);
+      portrait = eligible[Math.floor(random() * eligible.length)];
+      lastIndex = index;
+    }
+    return portrait;
+  };
+}
+
 export function createGameplayScreen(root, { onMenu, onProgress, onComplete, startSession, audio }) {
   const field = name => root.querySelector('[data-game="' + name + '"]');
   const pause = root.querySelector('#btn-gameplay-pause');
@@ -12,7 +25,9 @@ export function createGameplayScreen(root, { onMenu, onProgress, onComplete, sta
   let ending = false;
   let finalized = false;
   let lastStage;
-  let lastPhase;
+  let selectPortrait;
+  let lastCustomer;
+  let observedEncounters;
 
   character.addEventListener('error', () => { character.hidden = true; });
 
@@ -37,7 +52,12 @@ export function createGameplayScreen(root, { onMenu, onProgress, onComplete, sta
   button(money, 'Undo', 'undo');
   button(money, 'Reset', 'reset');
   button(money, 'Confirm', 'confirm');
-  field('continue').addEventListener('click', () => { ending = true; audio.playEnding(); render(); });
+  field('continue').addEventListener('click', () => {
+    if (!finalized || field('continue').hidden) return;
+    ending = true;
+    audio.playEnding();
+    render();
+  });
   field('menu').addEventListener('click', onMenu);
   field('progress').addEventListener('click', onProgress);
 
@@ -49,10 +69,13 @@ export function createGameplayScreen(root, { onMenu, onProgress, onComplete, sta
   function render() {
     if (!session) return;
     const state = session.getSnapshot();
-    if (state.phase !== lastPhase) {
-      if (state.phase === 'arrival') audio.effect('arrival');
-      if (state.phase === 'between' && !state.encounters.at(-1)?.served) audio.effect('timeUp');
-      lastPhase = state.phase;
+    for (const encounter of state.encounters.slice(observedEncounters)) {
+      if (!encounter.served) audio.effect('timeUp');
+    }
+    observedEncounters = state.encounters.length;
+    if (state.customer && state.phase !== 'between' && state.index !== lastCustomer) {
+      lastCustomer = state.index;
+      audio.effect('arrival');
     }
     const complete = state.phase === 'complete';
     const active = state.phase === 'active';
@@ -67,6 +90,7 @@ export function createGameplayScreen(root, { onMenu, onProgress, onComplete, sta
       clearInterval(interval);
       if (!finalized) {
         finalized = true;
+        audio.effect(!scored || state.ending === 'playtime' ? 'success' : 'failure');
         onComplete(state);
       }
       write('result-title', !scored ? 'Practice Complete!' : !ending ? 'Results'
@@ -89,8 +113,7 @@ export function createGameplayScreen(root, { onMenu, onProgress, onComplete, sta
       character.hidden = true;
       character.removeAttribute('src');
     } else {
-      const art = CUSTOMER_ART[state.customer.temperament];
-      const path = art[state.index % art.length];
+      const path = selectPortrait(state.index, state.customer.temperament);
       if (character.getAttribute('src') !== path) {
         character.hidden = false;
         character.src = path;
@@ -133,7 +156,9 @@ export function createGameplayScreen(root, { onMenu, onProgress, onComplete, sta
         ending = false;
         finalized = false;
         lastStage = null;
-        lastPhase = null;
+        lastCustomer = -1;
+        observedEncounters = 0;
+        selectPortrait = createPortraitSelector();
         session = startSession(mode, time);
         character.removeAttribute('src');
       }

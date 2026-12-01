@@ -83,6 +83,8 @@ export function createAudioPlayer(paths, makeAudio = path => new Audio(path), cl
   ending?.addEventListener('error', resumeWithFade);
 
   function playEnding() {
+    clips.success?.pause();
+    clips.failure?.pause();
     if (!ending || !settings?.musicEnabled || !unlocked) return;
     cancelFade();
     endingActive = true;
