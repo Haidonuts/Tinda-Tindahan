@@ -5,6 +5,8 @@
  * Never directly accesses DOM or localStorage.
  */
 
+export { validateProfileData } from '../data/storageManager.js';
+
 export const SCREENS = Object.freeze({
   WELCOME: 'welcome',
   PROFILE_REGISTER: 'profile-register',
@@ -71,15 +73,14 @@ export function createNavigationEngine(storageManager) {
     state.notice = null;
   }
 
-  function init() {
+  function init({ showWelcome = false } = {}) {
     const settingsResult = storageManager.loadSettings();
     state.settings = settingsResult.settings;
 
     const profileResult = storageManager.loadProfile();
     if (profileResult.status === 'ok' && profileResult.profile) {
       state.profile = profileResult.profile;
-      // Returning player always opens Main Menu; intro plays only when starting first game
-      state.currentScreen = SCREENS.MAIN_MENU;
+      state.currentScreen = showWelcome ? SCREENS.WELCOME : SCREENS.MAIN_MENU;
       state.notice = null;
     } else if (profileResult.status === 'missing') {
       state.profile = null;
@@ -98,6 +99,15 @@ export function createNavigationEngine(storageManager) {
     return getSnapshot();
   }
 
+  function openWelcome() {
+    state.currentScreen = SCREENS.WELCOME;
+    return getSnapshot();
+  }
+
+  function continueFromWelcome() {
+    return state.profile ? goToMainMenu() : goToProfileRegister();
+  }
+
   function goToProfileRegister() {
     state.notice = null;
     state.currentScreen = SCREENS.PROFILE_REGISTER;
@@ -113,9 +123,9 @@ export function createNavigationEngine(storageManager) {
     };
     const result = storageManager.saveProfile(candidate);
     if (!result.ok) {
-      state.notice = {
+      state.notice = result.errors?.length ? null : {
         type: 'error',
-        message: result.error || 'Please check your profile details.',
+        message: result.error || 'Could not save your profile.',
       };
       return { ok: false, errors: result.errors, state: getSnapshot() };
     }
@@ -143,7 +153,7 @@ export function createNavigationEngine(storageManager) {
     };
     state.profile = updated;
 
-    const saveResult = storageManager.saveProfile(updated);
+    const saveResult = storageManager.saveProfile(updated, { introductionOnly: true });
     if (saveResult.ok) {
       state.profile = saveResult.profile;
       state.pendingIntroSave = false;
@@ -169,7 +179,7 @@ export function createNavigationEngine(storageManager) {
     const saveResult = storageManager.saveProfile({
       ...state.profile,
       introductionViewed: true,
-    });
+    }, { introductionOnly: true });
     if (saveResult.ok) {
       state.profile = saveResult.profile;
       state.pendingIntroSave = false;
@@ -291,7 +301,7 @@ export function createNavigationEngine(storageManager) {
 
   function playAgainFromThanks() {
     state.modal = null;
-    state.currentScreen = SCREENS.MAIN_MENU;
+    state.currentScreen = SCREENS.WELCOME;
     return getSnapshot();
   }
 
@@ -321,7 +331,7 @@ export function createNavigationEngine(storageManager) {
     };
     const result = storageManager.saveProfile(updated);
     if (!result.ok) {
-      state.notice = {
+      state.notice = result.errors?.length ? null : {
         type: 'error',
         message: result.error || 'Could not save profile changes.',
       };
@@ -329,8 +339,8 @@ export function createNavigationEngine(storageManager) {
     }
     state.profile = result.profile;
     state.notice = {
-      type: 'info',
-      message: 'Profile updated.',
+      type: 'success',
+      message: 'Profile updated successfully!',
     };
     state.currentScreen = SCREENS.MY_PROGRESS;
     return { ok: true, errors: [], state: getSnapshot() };
@@ -369,6 +379,8 @@ export function createNavigationEngine(storageManager) {
     init,
     getSnapshot,
     clearNotice,
+    openWelcome,
+    continueFromWelcome,
     goToProfileRegister,
     registerProfile,
     completeIntroduction,

@@ -156,19 +156,40 @@ h3 {
   max-height: 400px;
 }
 
+.game-notifications {
+  position: absolute;
+  top: .55rem;
+  right: .65rem;
+  z-index: 10;
+  width: min(46%, 330px);
+  display: grid;
+  gap: .35rem;
+  pointer-events: none;
+  font-family: "Lilita One", system-ui, sans-serif;
+}
 .notice-banner {
-  width: 100%;
-  max-width: 720px;
-  padding: 0.85rem 1rem;
-  border-radius: 10px;
-  background: #fef3c7;
-  border: 1.5px solid #f59e0b;
-  color: #78350f;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
+  display: grid;
+  justify-items: start;
+  gap: .35rem;
+  padding: .46em .7em;
+  border: 2px solid #583824;
+  border-radius: .52em;
+  box-shadow: 0 .17em #815332;
+  background: #fff0d7;
+  color: #492d1d;
+  font-size: clamp(.75rem, 1.45cqw, 1rem);
+}
+.notice-banner[data-type="success"] { background: #d9edc2; }
+.notice-banner[data-type="error"] { background: #fbd8cd; }
+.notice-banner[data-type="warning"] { background: #fff0b4; }
+.notice-banner button { pointer-events: auto; }
+.notice-transient { animation: notice-toast 3.2s ease both; }
+@keyframes notice-toast {
+  0%, 100% { opacity: 0; }
+  6%, 93% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .notice-transient { animation: none; }
 }
 
 .notice-actions {
@@ -233,33 +254,6 @@ h3 {
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
 }
 
-[data-game="keypad"],
-[data-game="money"] {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  min-inline-size: 0;
-}
-
-[data-game="numeric"] {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
-}
-
-[data-game="numeric"] output {
-  display: inline-block;
-  min-inline-size: 4ch;
-  padding: 0.2rem 0.5rem;
-  border: 1px solid currentColor;
-  border-radius: 0.25rem;
-  overflow-wrap: anywhere;
-}
-
-[data-game="timer-bottom"] {
-  text-align: left;
-}
-
 .grade-picker {
   display: flex;
   flex-wrap: wrap;
@@ -290,9 +284,16 @@ h3 {
   color: white;
 }
 
+:focus-visible:not([data-pointer-input] button),
 .grade-picker input:focus-visible + span {
-  outline: 3px solid #187b9b;
+  outline: 3px solid #ffcf55;
   outline-offset: 2px;
+  box-shadow: 0 0 0 4px #4b2e1c;
+}
+[data-pointer-input] button:focus { outline: none; }
+:is(h1, h2, h3)[tabindex="-1"]:focus { outline: none; box-shadow: none; }
+@media (forced-colors: active) {
+  :focus-visible, .grade-picker input:focus-visible + span { outline-color: Highlight; }
 }
 
 [data-game="character"] {
@@ -302,3 +303,26 @@ h3 {
   margin-inline: auto;
   object-fit: contain;
 }
+
+@font-face {
+  font-family: "Public Sans";
+  src: url("../assets/fonts/PublicSans-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Public Sans";
+  src: url("../assets/fonts/PublicSans-SemiBold.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+#register-error, #edit-error {
+  display: grid;
+  gap: .3em;
+  font: clamp(.75rem, 1.42cqw, 1rem)/1.3 "Lilita One", sans-serif;
+  color: #861f19;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+#register-error:empty, #edit-error:empty { display: none; }
+#register-error p, #edit-error p { margin: 0; }

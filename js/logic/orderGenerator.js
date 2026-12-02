@@ -90,9 +90,8 @@ function needsBorrow(payment, total, desiredBorrows) {
   return false;
 }
 
-function buildOrder(operation, items, source, random) {
+export function customerPayments(total, source) {
   const pool = POOLS[source];
-  const total = items.reduce((sum, { product, quantity }) => sum + product.price * quantity, 0);
   const maxPayment = Math.min(pool.paymentCap, total + pool.changeCap);
   const payments = [];
   for (let amount = total; amount <= maxPayment; amount++) {
@@ -104,8 +103,15 @@ function buildOrder(operation, items, source, random) {
         remaining -= piece;
       }
     }
-    payments.push({ amount, pieces });
+    if (pieces.every(piece => amount - piece < total)) payments.push({ amount, pieces });
   }
+  return payments;
+}
+
+function buildOrder(operation, items, source, random) {
+  const pool = POOLS[source];
+  const total = items.reduce((sum, { product, quantity }) => sum + product.price * quantity, 0);
+  const payments = customerPayments(total, source);
   // Cap and value are mandatory. Piece count and avoiding exact payment are preferences.
   const preferred = payments.filter(({ amount, pieces }) =>
     amount > total && pieces.length <= pool.preferredPieces);

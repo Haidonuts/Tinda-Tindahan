@@ -1,0 +1,435 @@
+@font-face {
+  font-family: "Lilita One";
+  src: url("../assets/fonts/LilitaOne-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+
+.scene,
+.mode-confirm-card {
+  font-family: "Lilita One", system-ui, sans-serif;
+  color: #492d1d;
+}
+
+.scene {
+  position: relative;
+  display: block;
+  isolation: isolate;
+  width: min(100%, 100dvh * 16 / 9);
+  aspect-ratio: 16 / 9;
+  container-type: inline-size;
+  background-color: #f7d994;
+  background-image: var(--scene-image, none);
+  background-position: center;
+  background-size: contain;
+  background-repeat: no-repeat;
+}
+
+.app-shell:has(> .scene:not([hidden])) {
+  padding: 0;
+}
+
+.scene-welcome {
+  --scene-image: linear-gradient(rgb(255 245 217 / 29%), rgb(255 245 217 / 29%)),
+    url("../assets/backgrounds/store_outside.png");
+}
+
+.scene-register,
+.scene-menu {
+  --scene-image: url("../assets/backgrounds/log_bg.png");
+}
+
+.scene-modes {
+  --scene-image: url("../assets/ui/gamemode_bg.png");
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.art-button {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  border-radius: .45em;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  opacity: 1;
+  filter: none;
+  transition: transform 150ms, filter 150ms;
+}
+
+.art-button img {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  .art-button:hover { filter: brightness(105%); transform: scale(1.025); }
+}
+
+.art-button:active {
+  filter: brightness(95%);
+  transform: translateY(2px) scale(.98);
+}
+
+.loading-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.loading-content {
+  position: absolute;
+  inset: 12% 27.5% auto;
+  text-align: center;
+  font-size: clamp(1rem, 3.2cqw, 3rem);
+}
+
+.loading-dots {
+  display: inline-block;
+  width: .75em;
+  text-align: left;
+  animation: dot-reveal 900ms steps(3, end) infinite;
+}
+
+.loading-track {
+  height: max(13px, 3.2cqw);
+  padding: max(2px, .34cqw);
+  border: max(1px, .24cqw) solid #583824;
+  border-radius: 99rem;
+  background: #fffaf0;
+}
+
+.loading-fill {
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  background: #bb4432;
+  overflow: hidden;
+  animation: loading-progress 2.5s linear both;
+}
+
+.loading-fill::after {
+  content: "";
+  display: block;
+  height: 100%;
+  border: max(1px, .15cqw) solid #583824;
+  border-radius: inherit;
+}
+
+.scene-loading[data-ready] .loading-fill {
+  animation: loading-finish 220ms ease-out both;
+}
+
+@keyframes loading-progress {
+  from { width: 0; }
+  to { width: 88%; }
+}
+
+@keyframes loading-finish {
+  from { width: 88%; }
+  to { width: 100%; }
+}
+
+@keyframes dot-reveal {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0); }
+}
+
+.welcome-actions {
+  position: absolute;
+  inset: 38% 29% auto;
+  display: grid;
+  justify-items: center;
+  gap: 2cqw;
+}
+
+.welcome-actions button + button { width: 94%; }
+
+.scene-title,
+.modes-title {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 54%;
+  transform: translateX(-50%);
+}
+
+.scene-back {
+  position: absolute;
+  z-index: 1;
+  top: 4%;
+  left: 3%;
+  width: 14%;
+}
+
+.registration-panel {
+  position: absolute;
+  top: 26%;
+  max-height: 71%;
+  overflow-y: auto;
+  left: 54%;
+  width: 40%;
+  padding: 1.6cqw 1.8cqw;
+  border: max(2px, .45cqw) solid #402717;
+  border-radius: 2cqw;
+  box-shadow: 0 .65cqw #56361f;
+  background: #eca51c;
+  font-size: clamp(.8rem, 1.95cqw, 2rem);
+}
+
+.registration-panel .form-stack {
+  gap: .7cqw;
+  margin: 0;
+}
+
+.registration-panel .field {
+  gap: .25cqw;
+  font-weight: normal;
+}
+
+.registration-panel .field input {
+  width: 100%;
+  min-width: 0;
+  height: max(30px, 4.2cqw);
+  padding: .35em .8em;
+  border: 0;
+  border-radius: .5em;
+  background: #fff3dc url("../assets/ui/username_field.png") center / 100% 100% no-repeat;
+  font: inherit;
+  color: #402717;
+}
+
+.registration-panel .field input::placeholder { color: #76593d; }
+.registration-panel .grade-picker {
+  min-width: 0;
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  gap: .4cqw;
+  margin: 0;
+  padding: .15em 0 .4em;
+  border: 0;
+}
+.registration-panel .grade-picker label { flex: 1; }
+.registration-panel .grade-picker span {
+  min-width: 0;
+  min-height: max(27px, 4.15cqw);
+  border: max(2px, .25cqw) solid #3e281b;
+  border-radius: .65em;
+  box-shadow: 0 .19em #63422a;
+  background: #fff3dc;
+  color: #321e12;
+}
+.registration-panel .grade-picker input:checked + span {
+  background: #29652d;
+  color: #fff;
+}
+.registration-panel .error-text {
+  font: 600 clamp(.72rem, 1.45cqw, 1.3rem)/1.25 system-ui, sans-serif;
+  color: #49140a;
+  overflow-wrap: anywhere;
+}
+.registration-panel .error-text:empty { display: none; }
+.registration-start {
+  min-height: max(42px, 6.7cqw);
+  margin-top: 1cqw;
+  border: max(2px, .35cqw) solid #302318;
+  border-radius: .65em;
+  background: #28762e;
+  color: white;
+  box-shadow: 0 .18em #473423;
+  text-transform: uppercase;
+  font-size: clamp(1.1rem, 3.8cqw, 3.4rem);
+}
+
+.menu-actions {
+  position: absolute;
+  inset: 28.5% 10% auto 59%;
+  display: grid;
+  gap: 2.2cqw;
+}
+
+.menu-bottom {
+  display: grid;
+  grid-template-columns: 1.65fr 1fr;
+  align-items: center;
+  gap: .8cqw;
+}
+
+.modes-title { top: 4%; width: 47%; }
+.mode-panels {
+  position: absolute;
+  inset: 24% 4% auto;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2%;
+}
+
+.mode-panel { position: relative; min-width: 0; }
+.mode-panel > img { display: block; width: 100%; }
+.mode-panel > button {
+  position: absolute;
+  width: 45%;
+  left: 27.5%;
+  bottom: 11%;
+}
+
+.modal-backdrop {
+  isolation: isolate;
+  background: transparent;
+}
+.modal-backdrop::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: rgb(0 0 0 / 35%);
+  animation: dialog-fade 150ms ease-out both;
+}
+@keyframes dialog-fade { from { opacity: 0; } to { opacity: 1; } }
+
+#modal-mode-confirmation {
+  --canvas-width: min(100vw, 100dvh * 16 / 9);
+}
+.mode-confirm-card {
+  width: min(90vw, var(--canvas-width) * .39);
+  max-width: none;
+  height: calc(var(--canvas-width) * 9 / 16 * .37);
+  padding: 0;
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transform: translateY(calc(var(--canvas-width) * 9 / 16 * .07));
+  border-radius: 0;
+  background: url("../assets/ui/confirm_game_box.png") center / contain no-repeat;
+  box-shadow: none;
+}
+.mode-confirm-card h2 {
+  margin: 0 0 .28em;
+  text-transform: uppercase;
+  font-size: clamp(1rem, 8cqw, 2.6rem);
+}
+.mode-confirm-card p {
+  max-width: 24ch;
+  margin: 0 0 .5em;
+  color: #704b38;
+  font-size: clamp(.8rem, 5.4cqw, 1.7rem);
+}
+.mode-confirm-actions { display: flex; gap: 8%; width: 80%; }
+
+.scene-intro { background: #2b1a10; }
+.intro-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.intro-controls {
+  position: absolute;
+  right: 3%;
+  bottom: 4%;
+  display: flex;
+  gap: .6rem;
+  justify-content: flex-end;
+}
+.intro-controls button {
+  width: auto;
+  min-width: 4.5rem;
+  padding: .28em .85em;
+  border: 2px solid #493121;
+  background: #e9ae36;
+  box-shadow: 0 3px #503322;
+  font-size: clamp(.9rem, 2cqw, 1.5rem);
+  text-transform: uppercase;
+}
+.intro-status {
+  position: absolute;
+  right: 3%;
+  bottom: max(68px, 12%);
+  max-width: min(30rem, 85%);
+  margin: 0;
+  padding: .45em .7em;
+  border-radius: .35em;
+  color: #402719;
+  background: #fff3dc;
+}
+.intro-status:empty { display: none; }
+
+@media (max-width: 800px) {
+  .mode-confirm-card {
+    width: min(90vw, 25rem);
+    height: auto;
+    aspect-ratio: 3136 / 1752;
+  }
+  .mode-confirm-actions .art-button { min-height: 44px; }
+}
+
+@media (max-width: 680px) and (orientation: portrait) {
+  .scene { width: 100%; }
+  .mode-confirm-card { min-height: min(9rem, 75dvh); }
+  .scene-loading,
+  .scene-welcome { min-height: 65dvh; background-position: center 28%; }
+  .loading-backdrop { object-position: center 28%; }
+  .loading-content { inset: 8% 16% auto; }
+  .welcome-actions { inset: 54% 19% auto; gap: 10px; }
+  .scene-register,
+  .scene-menu,
+  .scene-modes {
+    min-height: 100dvh;
+    aspect-ratio: auto;
+    background-position: center top;
+    padding: 60cqw 16px 22px;
+  }
+  .registration-panel,
+  .menu-actions,
+  .mode-panels {
+    position: relative;
+    inset: auto;
+    width: min(100%, 420px);
+    margin-inline: auto;
+  }
+  .scene-title { top: 3%; width: 66%; }
+  .scene-back { width: max(54px, 15%); top: 1%; left: 2%; }
+  .modes-title { top: 3%; width: 65%; }
+  .registration-panel { padding: 14px; font-size: 1rem; }
+  .registration-panel .form-stack { gap: 8px; }
+  .registration-panel .field input { min-height: 40px; }
+  .registration-panel .grade-picker span { min-height: 44px; }
+  .registration-start { min-height: 48px; }
+  .menu-actions { gap: 8px; }
+  .mode-panels { grid-template-columns: minmax(0, 1fr); gap: 12px; max-width: 290px; }
+  .scene-modes { padding-top: 22cqw; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .art-button, .modal-backdrop::before, .loading-dots, .loading-fill,
+  .scene-loading[data-ready] .loading-fill {
+    animation: none;
+    transition: none;
+  }
+  .art-button:hover, .art-button:active { transform: none; }
+  .scene-loading[data-ready] .loading-fill { width: 100%; }
+}
+
+.registration-panel:has(#register-error:not(:empty)) { top: 17%; max-height: 80%; }
+@media (max-width: 600px) and (orientation: portrait) {
+  .registration-panel, .registration-panel:has(#register-error:not(:empty)) { top: auto; max-height: none; }
+}

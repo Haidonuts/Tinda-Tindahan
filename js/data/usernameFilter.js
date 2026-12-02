@@ -1,4 +1,4 @@
-// Match whole words or bounded phrases so names containing a fragment are allowed.
+// Require word boundaries unless the expression is distinctive enough to match inside a name.
 const blocked = [
   'fuck', 'fucker', 'fucking', 'shit', 'bullshit', 'bitch', 'asshole', 'motherfucker',
   'bastard', 'dick', 'dickhead', 'cunt', 'whore', 'slut', 'porn', 'nigger', 'nigga', 'faggot',
@@ -10,6 +10,14 @@ const blocked = [
   'hinayupak', 'ungas', 'engot', 'inutil', 'bilat', 'iyot',
 ];
 
+const embedded = new Set([
+  'fuck', 'fucker', 'fucking', 'bullshit', 'bitch', 'asshole', 'motherfucker',
+  'dickhead', 'nigger', 'nigga', 'faggot', 'douchebag', 'jackass', 'dumbass', 'dipshit',
+  'wanker', 'blowjob', 'handjob', 'putangina', 'putang ina', 'tangina', 'pakyu',
+  'gunggong', 'punyeta', 'kantot', 'kantutan', 'pekpek', 'tarantado', 'tarantada', 'hinayupak',
+]);
+const repeatable = new Set(['bitch', 'fuck', 'putangina', 'putang ina', 'tangina', 'pakyu']);
+
 const substitutions = { '0': 'o', '1': '[il]', '2': 'z', '3': 'e', '4': 'a',
   '5': 's', '6': 'g', '7': 't', '8': 'b', '9': 'g', '@': 'a', '$': 's', '!': 'i' };
 const separator = '[^\\p{L}\\p{N}]*';
@@ -19,8 +27,10 @@ const patterns = blocked.map(term => {
     const alternatives = Object.entries(substitutions)
       .filter(([, alternatives]) => alternatives.includes(letter))
       .map(([symbol]) => symbol === '$' ? '\\$' : symbol);
-    return '(?:' + [letter, ...alternatives].join('|') + ')';
+    const atom = '(?:' + [letter, ...alternatives].join('|') + ')';
+    return repeatable.has(term) ? atom + '{1,3}' : atom;
   }).join(separator);
+  if (embedded.has(term)) return new RegExp(pattern, 'u');
   // Numeric decorations are permitted at either edge of an otherwise blocked token.
   return new RegExp('(?:^|[^\\p{L}\\p{N}])\\p{N}*' + pattern
     + '\\p{N}*(?=$|[^\\p{L}\\p{N}])', 'u');

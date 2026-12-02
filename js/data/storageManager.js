@@ -34,6 +34,10 @@ function resolveStorage(customStorage) {
  * @returns {{ valid: boolean, errors: string[], normalized: object|null }}
  */
 export function validateProfileData(raw) {
+  return validateProfile(raw, true);
+}
+
+function validateProfile(raw, checkLanguage) {
   const errors = [];
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     return { valid: false, errors: ['Profile data must be an object.'], normalized: null };
@@ -44,7 +48,7 @@ export function validateProfileData(raw) {
     errors.push('Please enter your username.');
   } else if (username.length > 30) {
     errors.push('Choose a username with 30 characters or fewer.');
-  } else if (hasInappropriateLanguage(username)) {
+  } else if (checkLanguage && hasInappropriateLanguage(username)) {
     errors.push('Please choose a kinder username.');
   }
 
@@ -151,7 +155,8 @@ export function createStorageManager(customStorage) {
       return { status: 'corrupt', profile: null, error: 'Stored profile data is corrupted.' };
     }
 
-    const validation = validateProfileData(parsed);
+    // A stricter username filter does not invalidate an existing player's profile.
+    const validation = validateProfile(parsed, false);
     if (!validation.valid) {
       return {
         status: 'corrupt',
@@ -163,8 +168,17 @@ export function createStorageManager(customStorage) {
     return { status: 'ok', profile: validation.normalized, error: null };
   }
 
-  function saveProfile(profileInput) {
-    const validation = validateProfileData(profileInput);
+  function saveProfile(profileInput, { introductionOnly = false } = {}) {
+    let candidate = profileInput;
+    if (introductionOnly) {
+      const saved = loadProfile();
+      if (saved.status !== 'ok') {
+        return { ok: false, profile: null, errors: [], error: saved.error || 'No saved profile was found.' };
+      }
+      // Update only the intro flag on the stored profile, even if its username predates the filter.
+      candidate = { ...saved.profile, introductionViewed: true };
+    }
+    const validation = validateProfile(candidate, !introductionOnly);
     if (!validation.valid) {
       return { ok: false, profile: null, errors: validation.errors, error: validation.errors.join(' ') };
     }

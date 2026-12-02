@@ -15,16 +15,46 @@ export function accuracy(records, kind = 'arithmetic') {
   return counts;
 }
 
-export function trends(records, mode) {
+function modeTrend(records, mode) {
   const recent = records.filter(record => record.mode === mode).slice(0, 10);
-  if (recent.length === 0) return 'No data yet';
-  if (recent.length < 10) return 'Not enough sessions yet';
+  if (recent.length === 0) return { label: 'No data yet', delta: null };
+  if (recent.length < 10) return { label: 'Not enough sessions yet', delta: null };
   const latest = accuracy(recent.slice(0, 5));
   const previous = accuracy(recent.slice(5));
-  if (!latest.attempted || !previous.attempted) return 'No data yet';
+  if (!latest.attempted || !previous.attempted) return { label: 'No data yet', delta: null };
   const difference = 100 * (latest.first * previous.attempted - previous.first * latest.attempted);
-  const boundary = 2 * latest.attempted * previous.attempted;
-  return difference > boundary ? 'Improving' : difference < -boundary ? 'Declining' : 'Stable';
+  const denominator = latest.attempted * previous.attempted;
+  return describeTrend(difference, denominator);
+}
+
+function describeTrend(difference, denominator) {
+  const boundary = 2 * denominator;
+  const label = difference > boundary ? 'Improving' : difference < -boundary ? 'Declining' : 'Stable';
+  return { label, delta: difference / denominator, difference, denominator };
+}
+
+export function trendDetails(records, mode) {
+  const { label, delta } = modeTrend(records, mode);
+  return { label, delta };
+}
+
+export function dashboardTrend(records, mode) {
+  if (mode !== 'all') return trendDetails(records, mode);
+  const relaxed = modeTrend(records, 'relaxed');
+  const difficult = modeTrend(records, 'difficult');
+  if (relaxed.delta === null && difficult.delta === null) return { label: 'Not enough sessions yet', delta: null };
+  if (relaxed.delta === null) return { ...trendDetails(records, 'difficult'), basis: 'difficult' };
+  if (difficult.delta === null) return { ...trendDetails(records, 'relaxed'), basis: 'relaxed' };
+
+  // Combine the fractions before division to preserve exact threshold comparisons.
+  const difference = relaxed.difference * difficult.denominator + difficult.difference * relaxed.denominator;
+  const denominator = 2 * relaxed.denominator * difficult.denominator;
+  const { label, delta } = describeTrend(difference, denominator);
+  return { label, delta };
+}
+
+export function trends(records, mode) {
+  return trendDetails(records, mode).label;
 }
 
 export function createProgressTracker(store) {
@@ -47,9 +77,12 @@ export function createProgressTracker(store) {
   function getProgress() {
     const { records, unreadable } = store.load();
     const operations = Object.fromEntries(KINDS.map(kind => [kind, accuracy(records, kind)]));
+    const relaxed = trendDetails(records, 'relaxed');
+    const difficult = trendDetails(records, 'difficult');
     return {
       records, unreadable, pending: pending.size, operations, arithmetic: accuracy(records),
-      relaxedTrend: trends(records, 'relaxed'), difficultTrend: trends(records, 'difficult'),
+      relaxedTrend: relaxed.label, difficultTrend: difficult.label,
+      trendChanges: { relaxed: relaxed.delta, difficult: difficult.delta },
     };
   }
 

@@ -1,5 +1,7 @@
 import { DENOMINATIONS, shuffle } from './orderGenerator.js';
 
+export const INITIAL_CUSTOMER_DELAY_MS = 2000;
+
 const PATIENCE = {
   relaxed: { patient: [3, 90], normal: [4, 75], impatient: [3, 60] },
   difficult: { patient: [2, 60], normal: [3, 45], impatient: [5, 30] },
@@ -35,12 +37,14 @@ export function createSession(orders, mode, { random = Math.random, now = perfor
   const encounters = [];
   let task = 'total';
   let phase = 'arrival';
-  let delay = 350;
+  let delay = INITIAL_CUSTOMER_DELAY_MS;
+  let deductionMs = 0;
   let lastTime = now;
   let remaining = customers[0].patience;
   let input = '';
   let pieces = [];
   let feedback = '';
+  let incorrect = 0;
   let score = 0;
   let paused = false;
   let questions = [newQuestion(orders[0].operation)];
@@ -55,6 +59,9 @@ export function createSession(orders, mode, { random = Math.random, now = perfor
       ending: phase === 'complete' && !practice ? scoredEnding(score) : null,
       index: Math.min(encounters.length, 9),
       order: orders[encounters.length], customer: customers[encounters.length],
+      remainingMs: practice ? null : remaining,
+      deductionMs,
+      reminder: phase === 'active' && incorrect >= 2 ? questions.at(-1).kind : null,
       seconds: practice ? null : Math.ceil(remaining / 1000),
       encounters: encounters.map(encounter => ({
         ...encounter, questions: encounter.questions.map(question => ({ ...question })),
@@ -104,6 +111,8 @@ export function createSession(orders, mode, { random = Math.random, now = perfor
         delay = 350;
         continue;
       }
+      // The first interactive frame starts the clock, even when the browser ticks late.
+      if (phase === 'arrival' && encounters.length === 0) elapsed = 0;
       if (questions.length === 0 || phase === 'transition') {
         const kind = task === 'total' ? orders[encounters.length].operation
           : task === 'change' ? 'subtraction' : 'money';
@@ -112,6 +121,7 @@ export function createSession(orders, mode, { random = Math.random, now = perfor
       input = '';
       pieces = [];
       feedback = '';
+      incorrect = 0;
       phase = 'active';
     }
   }
@@ -122,6 +132,7 @@ export function createSession(orders, mode, { random = Math.random, now = perfor
   }
 
   function act(action, value, time) {
+    deductionMs = 0;
     tick(time);
     if (phase !== 'active' || paused) return;
     if (task === 'money') {
@@ -147,9 +158,11 @@ export function createSession(orders, mode, { random = Math.random, now = perfor
     }
 
     if (!correct) {
+      incorrect++;
       feedback = 'Try again.';
       if (!practice) {
-        remaining = Math.max(0, remaining - (mode === 'relaxed' ? 2000 : 5000));
+        deductionMs = Math.min(remaining, mode === 'relaxed' ? 2000 : 5000);
+        remaining -= deductionMs;
         if (remaining === 0) {
           finishCustomer(false);
           return;
