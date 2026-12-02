@@ -7,7 +7,7 @@
   overflow: hidden;
 }
 .game-results {
-  --results-art: url("../assets/backgrounds/success_bg.png");
+  --results-art: url("../assets/optimized/backgrounds/success_bg.webp");
   display: grid;
   justify-items: center;
   align-content: start;
@@ -17,7 +17,7 @@
   background: #f9dc91 var(--results-art) center / cover no-repeat;
 }
 .game-results[data-outcome="siesta"] {
-  --results-art: url("../assets/backgrounds/fail_bg.png");
+  --results-art: url("../assets/optimized/backgrounds/fail_bg.webp");
 }
 .game-results-banner { display: block; width: 48%; max-height: 8cqw; object-fit: contain; }
 .game-results-panel {

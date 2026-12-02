@@ -30,16 +30,16 @@
 
 .scene-welcome {
   --scene-image: linear-gradient(rgb(255 245 217 / 29%), rgb(255 245 217 / 29%)),
-    url("../assets/backgrounds/store_outside.png");
+    url("../assets/optimized/backgrounds/store_outside.webp");
 }
 
 .scene-register,
 .scene-menu {
-  --scene-image: url("../assets/backgrounds/log_bg.png");
+  --scene-image: url("../assets/optimized/backgrounds/log_bg.webp");
 }
 
 .scene-modes {
-  --scene-image: url("../assets/ui/gamemode_bg.png");
+  --scene-image: url("../assets/optimized/ui/gamemode_bg.webp");
 }
 
 .visually-hidden {
@@ -152,6 +152,14 @@
   to { clip-path: inset(0); }
 }
 
+.welcome-actions .missing-art {
+  border: 2px solid #583824;
+  background: #fff0d7;
+  font-size: clamp(1rem, 3cqw, 2rem);
+}
+.welcome-actions .missing-art img { display: none; }
+.welcome-actions .missing-art::after { content: attr(aria-label); }
+
 .welcome-actions {
   position: absolute;
   inset: 38% 29% auto;
@@ -181,12 +189,12 @@
 
 .registration-panel {
   position: absolute;
-  top: 26%;
-  max-height: 71%;
+  top: 14cqw;
+  max-height: calc(100% - 14cqw - 8px);
   overflow-y: auto;
   left: 54%;
   width: 40%;
-  padding: 1.6cqw 1.8cqw;
+  padding: 1.25cqw 1.8cqw 1.8cqw;
   border: max(2px, .45cqw) solid #402717;
   border-radius: 2cqw;
   box-shadow: 0 .65cqw #56361f;
@@ -195,7 +203,7 @@
 }
 
 .registration-panel .form-stack {
-  gap: .7cqw;
+  gap: .6cqw;
   margin: 0;
 }
 
@@ -209,24 +217,23 @@
   min-width: 0;
   height: max(30px, 4.2cqw);
   padding: .35em .8em;
-  border: 0;
+  border: max(2px, .28cqw) solid #583824;
   border-radius: .5em;
-  background: #fff3dc url("../assets/ui/username_field.png") center / 100% 100% no-repeat;
+  background: #fff3dc;
   font: inherit;
   color: #402717;
 }
 
 .registration-panel .field input::placeholder { color: #76593d; }
 .registration-panel .grade-picker {
+  display: block;
   min-width: 0;
-  flex-wrap: nowrap;
-  justify-content: space-between;
-  gap: .4cqw;
+  block-size: calc(1.75em + max(27px, 4.15cqw));
   margin: 0;
   padding: .15em 0 .4em;
   border: 0;
 }
-.registration-panel .grade-picker label { flex: 1; }
+.registration-panel .grade-options { gap: .4cqw; }
 .registration-panel .grade-picker span {
   min-width: 0;
   min-height: max(27px, 4.15cqw);
@@ -241,14 +248,11 @@
   color: #fff;
 }
 .registration-panel .error-text {
-  font: 600 clamp(.72rem, 1.45cqw, 1.3rem)/1.25 system-ui, sans-serif;
-  color: #49140a;
-  overflow-wrap: anywhere;
+  margin: 0;
 }
-.registration-panel .error-text:empty { display: none; }
 .registration-start {
   min-height: max(42px, 6.7cqw);
-  margin-top: 1cqw;
+  margin-top: .45cqw;
   border: max(2px, .35cqw) solid #302318;
   border-radius: .65em;
   background: #28762e;
@@ -410,9 +414,10 @@
   .scene-title { top: 3%; width: 66%; }
   .scene-back { width: max(54px, 15%); top: 1%; left: 2%; }
   .modes-title { top: 3%; width: 65%; }
-  .registration-panel { padding: 14px; font-size: 1rem; }
+  .registration-panel { padding: 14px 14px 17px; font-size: 1rem; }
   .registration-panel .form-stack { gap: 8px; }
   .registration-panel .field input { min-height: 40px; }
+  .registration-panel .grade-picker { block-size: calc(1.75em + 44px); }
   .registration-panel .grade-picker span { min-height: 44px; }
   .registration-start { min-height: 48px; }
   .menu-actions { gap: 8px; }
@@ -429,7 +434,6 @@
   .scene-loading[data-ready] .loading-fill { width: 100%; }
 }
 
-.registration-panel:has(#register-error:not(:empty)) { top: 17%; max-height: 80%; }
 @media (max-width: 600px) and (orientation: portrait) {
-  .registration-panel, .registration-panel:has(#register-error:not(:empty)) { top: auto; max-height: none; }
+  .registration-panel { max-height: none; }
 }

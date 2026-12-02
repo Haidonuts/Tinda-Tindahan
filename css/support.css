@@ -1,5 +1,5 @@
-.support-progress { --scene-image: url("../assets/backgrounds/progress_bg.png"); }
-.support-tutorial, .support-thanks { --scene-image: url("../assets/backgrounds/store_outside.png"); }
+.support-progress { --scene-image: url("../assets/optimized/backgrounds/progress_bg.webp"); }
+.support-tutorial, .support-thanks { --scene-image: url("../assets/optimized/backgrounds/store_outside.webp"); }
 .support-progress, .support-tutorial { padding: 1.45cqw 3cqw 2cqw; }
 .support-header { position: relative; display: grid; place-items: center; min-height: 5.8cqw; margin-bottom: 1cqw; }
 .support-header h2 { margin: 0; width: 42%; text-align: center; }
@@ -213,14 +213,14 @@
   background: #fff8e9;
   font: inherit;
 }
-.support-dialog .grade-picker { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: clamp(.22em, 1vw, .65em); border: 0; margin: 0; padding: 0; }
+.support-dialog .grade-picker { display: block; min-width: 0; block-size: calc(1.45em + 44px); border: 0; margin: 0; padding: 0; }
+.support-dialog .grade-options { gap: clamp(.22em, 1vw, .65em); }
 .support-dialog .grade-picker span { min-width: 0; min-height: 44px; padding: .24em; border: 2px solid #583824; box-shadow: 0 .14em #815332; background: #fff4df; }
 .support-dialog .grade-picker input:checked + span { background: #407841; color: #fff5db; }
 .support-dialog .support-exit { margin: .45em auto 0; justify-self: center; }
-.edit-actions { margin-top: .3em; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: .55em; }
+.edit-actions { margin-top: .2em; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: .55em; }
 .edit-actions .support-control { width: 100%; margin: 0; padding-inline: .45em; }
 .edit-card .grade-picker span { font-size: 1.22em; }
-.support-dialog .error-text:empty { display: none; }
 .edit-card, .settings-card {
   --outline: max(3px, .19em);
   background: #edab49;
@@ -232,7 +232,7 @@
   background: #c96b37;
   color: #2b190f;
 }
-.edit-card { width: min(92vw, 504px); padding: .8em 1.25em; }
+.edit-card { width: min(92vw, 504px); padding: .7em 1.25em 1.25em; }
 .edit-card h2 { margin-bottom: .22em; }
 .settings-card h2, .audio-category label { color: #fff2d7; paint-order: stroke fill; -webkit-text-stroke: 2px #583824; }
 .settings-card h2 { text-shadow: 0 2px #633d29; }

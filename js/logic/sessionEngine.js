@@ -47,6 +47,7 @@ export function createSession(orders, mode, { random = Math.random, now = perfor
   let incorrect = 0;
   let score = 0;
   let paused = false;
+  let waitingForArtwork = false;
   let questions = [newQuestion(orders[0].operation)];
 
   function newQuestion(kind) {
@@ -79,7 +80,7 @@ export function createSession(orders, mode, { random = Math.random, now = perfor
     delay = 2000;
   }
 
-  function tick(time) {
+  function tick(time, customerReady = () => true) {
     if (time <= lastTime) return;
     let elapsed = time - lastTime;
     lastTime = time;
@@ -111,8 +112,15 @@ export function createSession(orders, mode, { random = Math.random, now = perfor
         delay = 350;
         continue;
       }
-      // The first interactive frame starts the clock, even when the browser ticks late.
-      if (phase === 'arrival' && encounters.length === 0) elapsed = 0;
+      if (phase === 'arrival') {
+        if (!customerReady(encounters.length)) {
+          waitingForArtwork = true;
+          return;
+        }
+        // Charge no elapsed time before a delayed customer becomes playable.
+        if (waitingForArtwork || encounters.length === 0) elapsed = 0;
+        waitingForArtwork = false;
+      }
       if (questions.length === 0 || phase === 'transition') {
         const kind = task === 'total' ? orders[encounters.length].operation
           : task === 'change' ? 'subtraction' : 'money';
@@ -185,5 +193,10 @@ export function createSession(orders, mode, { random = Math.random, now = perfor
     return 'correctAnswer';
   }
 
-  return { getSnapshot, tick, setPaused, act };
+  function getCustomerPreview(index) {
+    if (!orders[index] || !customers[index]) return null;
+    return { order: orders[index], temperament: customers[index].temperament };
+  }
+
+  return { getSnapshot, getCustomerPreview, tick, setPaused, act };
 }

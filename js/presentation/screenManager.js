@@ -6,9 +6,10 @@
 
 import { createProgressScreen } from './progressScreen.js';
 import { createGameplayScreen } from './gameplayScreen.js';
+import { SCREEN_ART } from '../data/assetPaths.js';
 import { SCREENS, validateProfileData } from '../logic/navigationEngine.js';
 
-export function createScreenManager({ navigationEngine, introPlayer, tracker, startSession, audio }) {
+export function createScreenManager({ navigationEngine, introPlayer, tracker, startSession, audio, assets }) {
   // Keep programmatic dialog focus from carrying keyboard styling across a pointer action.
   const page = document.documentElement;
   document.addEventListener('pointerdown', () => page.setAttribute('data-pointer-input', ''), true);
@@ -115,6 +116,7 @@ export function createScreenManager({ navigationEngine, introPlayer, tracker, st
   const gameplay = createGameplayScreen(screenEls.get(SCREENS.GAMEPLAY), {
     startSession,
     audio,
+    assets,
     onComplete: state => {
       tracker.finalize(state);
       showPending();
@@ -133,6 +135,24 @@ export function createScreenManager({ navigationEngine, introPlayer, tracker, st
     tutorialPageNumber.textContent = (tutorialIndex + 1) + ' / ' + tutorialPages.length;
     tutorialPrevious.disabled = tutorialIndex === 0;
     tutorialNext.disabled = tutorialIndex === tutorialPages.length - 1;
+    if (tutorialPages[tutorialIndex + 1]) assets?.request(imagePaths(tutorialPages[tutorialIndex + 1]), 2);
+  }
+
+  function imagePaths(element) {
+    return [...element.querySelectorAll('img[src]')].map(image => image.getAttribute('src'));
+  }
+
+  function prepareNextScreen(screen, hasProfile) {
+    if (!assets) return;
+    if (screen === SCREENS.WELCOME) {
+      const next = hasProfile ? SCREENS.MAIN_MENU : SCREENS.PROFILE_REGISTER;
+      assets.request([hasProfile ? SCREEN_ART.menu : SCREEN_ART.registration, ...imagePaths(screenEls.get(next))]);
+      assets.request(imagePaths(tutorialPages[0]), 2);
+    } else if (screen === SCREENS.MAIN_MENU) {
+      assets.request([SCREEN_ART.modes, ...imagePaths(screenEls.get(SCREENS.MODE_SELECTION))]);
+    } else if (screen === SCREENS.MODE_SELECTION || screen === SCREENS.MODE_CONFIRMATION) {
+      assets.request([SCREEN_ART.gameplay, './assets/ui/empty_stars.png'], 0);
+    }
   }
 
   const modalBackdrops = {
@@ -168,6 +188,7 @@ export function createScreenManager({ navigationEngine, introPlayer, tracker, st
     const previousScreen = lastScreen;
     const screenChanged = previousScreen !== snapshot.currentScreen;
     lastScreen = snapshot.currentScreen;
+    if (screenChanged) prepareNextScreen(lastScreen, Boolean(snapshot.profile));
     if (lastScreen === SCREENS.MY_PROGRESS) {
       if (screenChanged && previousScreen !== SCREENS.PROFILE_EDIT) progress.reset();
       progress.render();
@@ -319,6 +340,10 @@ export function createScreenManager({ navigationEngine, introPlayer, tracker, st
   // Main Menu
   bindClick('btn-menu-play', () => render(navigationEngine.openModeSelection()));
   bindClick('btn-menu-how-to-play', () => render(navigationEngine.openHowToPlay()));
+  const progressButton = document.getElementById('btn-menu-my-progress');
+  for (const event of ['pointerenter', 'focusin', 'pointerdown']) {
+    progressButton.addEventListener(event, () => assets?.request([SCREEN_ART.progress], 1));
+  }
   bindClick('btn-menu-my-progress', () => render(navigationEngine.openMyProgress()));
   bindClick('btn-menu-settings', () => render(navigationEngine.openSettings()));
   bindClick('btn-menu-exit', () => render(navigationEngine.requestMainMenuExit()));

@@ -12,6 +12,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="./assets/icons/favicon-32.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png" />
   <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="preload" as="image" type="image/webp" href="./assets/optimized/backgrounds/store_outside.webp" fetchpriority="high" />
   <link rel="stylesheet" href="./css/style.css" />
   <link rel="stylesheet" href="./css/scenes.css" />
   <link rel="stylesheet" href="./css/gameplay.css" />
@@ -37,7 +38,7 @@
     </div>
 
     <section id="loading" class="scene scene-loading" aria-label="Loading game" aria-busy="true">
-      <img class="loading-backdrop" src="./assets/backgrounds/store_outside.png" alt="" fetchpriority="high">
+      <img class="loading-backdrop" src="./assets/optimized/backgrounds/store_outside.webp" alt="" fetchpriority="high">
       <div class="loading-content" role="status">
         <span>Loading<span class="loading-dots" aria-hidden="true">...</span></span>
         <div class="loading-track" aria-hidden="true"><div class="loading-fill"></div></div>
@@ -47,14 +48,14 @@
     <section data-screen="welcome" class="screen scene scene-welcome" hidden>
       <h1 class="visually-hidden">Tinda-Tindahan!</h1>
       <div class="welcome-actions">
-        <button id="btn-welcome-start" class="art-button " type="button" aria-label="Play"><img src="./assets/ui/play_button2.png" alt="" loading="lazy"></button>
-        <button id="btn-welcome-how-to-play" class="art-button " type="button" aria-label="How to Play"><img src="./assets/ui/how_startbtn.png" alt="" loading="lazy"></button>
+        <button id="btn-welcome-start" class="art-button " type="button" aria-label="Play"><img src="./assets/optimized/ui/play_button2.webp" alt="" fetchpriority="high"></button>
+        <button id="btn-welcome-how-to-play" class="art-button " type="button" aria-label="How to Play"><img src="./assets/optimized/ui/how_startbtn.webp" alt="" fetchpriority="high"></button>
       </div>
     </section>
 
     <!-- Player Information / Registration -->
     <section data-screen="profile-register" class="screen scene scene-register" hidden>
-      <img class="scene-title" src="./assets/ui/tindahan_text.png" alt="" loading="lazy">
+      <img class="scene-title" src="./assets/optimized/ui/tindahan_text.webp" alt="" loading="lazy">
       <button id="btn-register-back" class="art-button scene-back" type="button" aria-label="Back"><img src="./assets/ui/back_button.png" alt="" loading="lazy"></button>
       <div class="registration-panel">
         <h2 class="visually-hidden">Player Information</h2>
@@ -69,12 +70,14 @@
           </label>
           <fieldset class="grade-picker">
             <legend>Grade Level</legend>
-            <label><input type="radio" name="gradeLevel" value="1"><span>1</span></label>
-            <label><input type="radio" name="gradeLevel" value="2"><span>2</span></label>
-            <label><input type="radio" name="gradeLevel" value="3"><span>3</span></label>
-            <label><input type="radio" name="gradeLevel" value="4"><span>4</span></label>
-            <label><input type="radio" name="gradeLevel" value="5"><span>5</span></label>
-            <label><input type="radio" name="gradeLevel" value="6"><span>6</span></label>
+            <div class="grade-options">
+              <label><input type="radio" name="gradeLevel" value="1"><span>1</span></label>
+              <label><input type="radio" name="gradeLevel" value="2"><span>2</span></label>
+              <label><input type="radio" name="gradeLevel" value="3"><span>3</span></label>
+              <label><input type="radio" name="gradeLevel" value="4"><span>4</span></label>
+              <label><input type="radio" name="gradeLevel" value="5"><span>5</span></label>
+              <label><input type="radio" name="gradeLevel" value="6"><span>6</span></label>
+            </div>
           </fieldset>
           <div id="register-error" class="error-text" role="alert"></div>
           <button type="submit" class="art-button registration-start"><span aria-hidden="true">▶</span> Start</button>
@@ -96,11 +99,11 @@
 
     <section data-screen="main-menu" class="screen scene scene-menu" hidden>
       <h1 class="visually-hidden">Main Menu</h1>
-      <img class="scene-title" src="./assets/ui/tindahan_text.png" alt="" loading="lazy">
+      <img class="scene-title" src="./assets/optimized/ui/tindahan_text.webp" alt="" loading="lazy">
       <div class="menu-actions">
-        <button id="btn-menu-play" class="art-button " type="button" aria-label="Play"><img src="./assets/ui/play_buttonmain.png" alt="" loading="lazy"></button>
-        <button id="btn-menu-my-progress" class="art-button " type="button" aria-label="My Progress"><img src="./assets/ui/progress_mainbtn.png" alt="" loading="lazy"></button>
-        <button id="btn-menu-how-to-play" class="art-button " type="button" aria-label="How to Play"><img src="./assets/ui/how_buttonmain.png" alt="" loading="lazy"></button>
+        <button id="btn-menu-play" class="art-button " type="button" aria-label="Play"><img src="./assets/optimized/ui/play_buttonmain.webp" alt="" loading="lazy"></button>
+        <button id="btn-menu-my-progress" class="art-button " type="button" aria-label="My Progress"><img src="./assets/optimized/ui/progress_mainbtn.webp" alt="" loading="lazy"></button>
+        <button id="btn-menu-how-to-play" class="art-button " type="button" aria-label="How to Play"><img src="./assets/optimized/ui/how_buttonmain.webp" alt="" loading="lazy"></button>
         <div class="menu-bottom">
           <button id="btn-menu-settings" class="art-button " type="button" aria-label="Settings"><img src="./assets/ui/settings_button.png" alt="" loading="lazy"></button>
           <button id="btn-menu-exit" class="art-button " type="button" aria-label="Exit"><img src="./assets/ui/exit_buttonmain.png" alt="" loading="lazy"></button>
@@ -272,7 +275,7 @@
           <h3>Your Mission</h3>
           <p>Help Nanay manage the sari-sari store! Serve 10 customers by solving math problems and giving the correct change.</p>
           <div class="tutorial-art" aria-hidden="true">
-            <img src="./assets/characters/svg_female.png" alt="" loading="lazy">
+            <img src="./assets/optimized/characters/svg_female.webp" alt="" loading="lazy">
             <img src="./assets/characters/patient_child.png" alt="" loading="lazy">
           </div>
         </article>
@@ -281,8 +284,8 @@
           <p>Add the prices of different products or multiply a product’s price by its quantity.</p>
           <p class="tutorial-example">₱5 × 3 = ₱15.</p>
           <div class="tutorial-art" aria-hidden="true">
-            <img src="./assets/products/mint_candies.png" alt="" loading="lazy">
-            <img src="./assets/ui/calculator.png" alt="" loading="lazy">
+            <img src="./assets/optimized/products/mint_candies-tutorial.webp" alt="" loading="lazy">
+            <img src="./assets/optimized/ui/calculator.webp" alt="" loading="lazy">
           </div>
         </article>
         <article class="tutorial-page" data-tutorial-page hidden>
@@ -291,7 +294,7 @@
           <p class="tutorial-example">₱50 − ₱15 = ₱35.</p>
           <div class="tutorial-art" aria-hidden="true">
             <img src="./assets/ui/fifty_bill.png" alt="" loading="lazy">
-            <img src="./assets/ui/calculator.png" alt="" loading="lazy">
+            <img src="./assets/optimized/ui/calculator.webp" alt="" loading="lazy">
           </div>
         </article>
         <article class="tutorial-page" data-tutorial-page hidden>
@@ -335,13 +338,13 @@
           <p>Your final score determines how your day ends!</p>
           <div class="tutorial-ending-grid">
             <section>
-              <img src="./assets/backgrounds/good_endingbg.png" alt="" loading="lazy">
+              <img src="./assets/optimized/backgrounds/good_endingbg.webp" alt="" loading="lazy">
               <h4>Playtime Unlocked!</h4>
               <strong>350–500 points</strong>
               <p>Great job! Nanay lets you play outside with your friends.</p>
             </section>
             <section>
-              <img src="./assets/backgrounds/bad_endingbg.png" alt="" loading="lazy">
+              <img src="./assets/optimized/backgrounds/bad_endingbg.webp" alt="" loading="lazy">
               <h4>Siesta Time!</h4>
               <strong>0–349 points</strong>
               <p>Stay home for now and keep practicing your math skills!</p>
@@ -430,12 +433,14 @@
           </label>
           <fieldset class="grade-picker">
             <legend>Grade Level</legend>
-            <label><input type="radio" name="gradeLevel" value="1"><span>1</span></label>
-            <label><input type="radio" name="gradeLevel" value="2"><span>2</span></label>
-            <label><input type="radio" name="gradeLevel" value="3"><span>3</span></label>
-            <label><input type="radio" name="gradeLevel" value="4"><span>4</span></label>
-            <label><input type="radio" name="gradeLevel" value="5"><span>5</span></label>
-            <label><input type="radio" name="gradeLevel" value="6"><span>6</span></label>
+            <div class="grade-options">
+              <label><input type="radio" name="gradeLevel" value="1"><span>1</span></label>
+              <label><input type="radio" name="gradeLevel" value="2"><span>2</span></label>
+              <label><input type="radio" name="gradeLevel" value="3"><span>3</span></label>
+              <label><input type="radio" name="gradeLevel" value="4"><span>4</span></label>
+              <label><input type="radio" name="gradeLevel" value="5"><span>5</span></label>
+              <label><input type="radio" name="gradeLevel" value="6"><span>6</span></label>
+            </div>
           </fieldset>
           <div id="edit-error" class="error-text" role="alert"></div>
           <div class="edit-actions">
