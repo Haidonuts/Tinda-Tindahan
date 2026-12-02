@@ -6,26 +6,53 @@
 
 import { createProgressScreen } from './progressScreen.js';
 import { createGameplayScreen } from './gameplayScreen.js';
-import { SCREENS } from '../logic/navigationEngine.js';
+import { SCREENS, validateProfileData } from '../logic/navigationEngine.js';
 
 export function createScreenManager({ navigationEngine, introPlayer, tracker, startSession, audio }) {
+  // Keep programmatic dialog focus from carrying keyboard styling across a pointer action.
+  const page = document.documentElement;
+  document.addEventListener('pointerdown', () => page.setAttribute('data-pointer-input', ''), true);
+  document.addEventListener('keydown', () => page.removeAttribute('data-pointer-input'), true);
+
   const screenEls = new Map();
   document.querySelectorAll('[data-screen]').forEach((el) => {
     screenEls.set(el.dataset.screen, el);
   });
 
   // Notice banner elements
+  const noticeOverlay = document.getElementById('game-notifications');
   const noticeEl = document.getElementById('global-notice');
   const noticeTextEl = document.getElementById('global-notice-text');
   const retryIntroSaveBtn = document.getElementById('btn-retry-intro-save');
   const dismissNoticeBtn = document.getElementById('btn-dismiss-notice');
 
   // Modals
-  const exitDialogs = {
+  const dialogs = {
+    'mode-confirmation': {
+      element: document.getElementById('modal-mode-confirmation'),
+      cancel: document.getElementById('btn-mode-confirm-back'),
+    },
     'main-menu-exit': {
       element: document.getElementById('modal-main-menu-exit'),
       opener: document.getElementById('btn-menu-exit'),
       cancel: document.getElementById('btn-main-exit-cancel'),
+    },
+    'pause-menu': {
+      element: document.getElementById('pause-dialog'),
+      opener: document.getElementById('btn-gameplay-pause'),
+      cancel: document.getElementById('btn-pause-resume'),
+    },
+    'profile-edit': {
+      element: document.getElementById('profile-edit-dialog'),
+      opener: document.getElementById('btn-open-profile-edit'),
+      cancel: document.getElementById('btn-edit-profile-cancel'),
+      initial: document.getElementById('edit-username'),
+    },
+    settings: {
+      element: document.getElementById('settings-dialog'),
+      opener: document.getElementById('btn-menu-settings'),
+      cancel: document.getElementById('btn-settings-back'),
+      initial: document.getElementById('setting-bgm-toggle-status'),
     },
     'gameplay-exit': {
       element: document.getElementById('modal-gameplay-exit'),
@@ -34,14 +61,15 @@ export function createScreenManager({ navigationEngine, introPlayer, tracker, st
     },
   };
   let currentDialog = null;
-  for (const { element, cancel } of Object.values(exitDialogs)) {
+  for (const { element, cancel } of Object.values(dialogs)) {
     element.addEventListener('keydown', event => {
       if (event.key === 'Escape') {
         event.preventDefault();
         cancel.click();
       }
       if (event.key !== 'Tab') return;
-      const controls = element.querySelectorAll('button:not(:disabled)');
+      const controls = [...element.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled)')]
+        .filter(control => !control.closest('[hidden]') && (control.type !== 'radio' || control.checked));
       const first = controls[0];
       const last = controls[controls.length - 1];
       if (event.shiftKey ? document.activeElement === first : document.activeElement === last) {
@@ -51,9 +79,6 @@ export function createScreenManager({ navigationEngine, introPlayer, tracker, st
     });
   }
 
-  // Thanks for Playing advisory
-  const closeTabAdvisoryEl = document.getElementById('thanks-close-advisory');
-
   // Forms & dynamic labels
   const registerForm = document.getElementById('form-profile-register');
   const registerErrorEl = document.getElementById('register-error');
@@ -61,8 +86,6 @@ export function createScreenManager({ navigationEngine, introPlayer, tracker, st
   const editForm = document.getElementById('form-profile-edit');
   const editErrorEl = document.getElementById('edit-error');
 
-  const modeNameEl = document.getElementById('confirm-mode-name');
-  const modeDescEl = document.getElementById('confirm-mode-description');
   const gameplayModeLabelEl = document.getElementById('gameplay-mode-label');
 
   // My Progress profile fields
@@ -99,12 +122,36 @@ export function createScreenManager({ navigationEngine, introPlayer, tracker, st
     onMenu: () => render(navigationEngine.confirmGameplayExit()),
     onProgress: () => render(navigationEngine.openMyProgress()),
   });
+  const tutorialPages = [...document.querySelectorAll('[data-tutorial-page]')];
+  const tutorialPrevious = document.getElementById('tutorial-previous');
+  const tutorialNext = document.getElementById('tutorial-next');
+  const tutorialPageNumber = document.getElementById('tutorial-page-number');
+  let tutorialIndex = 0;
+  function showTutorialPage(index) {
+    tutorialIndex = Math.max(0, Math.min(index, tutorialPages.length - 1));
+    tutorialPages.forEach((page, position) => { page.hidden = position !== tutorialIndex; });
+    tutorialPageNumber.textContent = (tutorialIndex + 1) + ' / ' + tutorialPages.length;
+    tutorialPrevious.disabled = tutorialIndex === 0;
+    tutorialNext.disabled = tutorialIndex === tutorialPages.length - 1;
+  }
+
+  const modalBackdrops = {
+    [SCREENS.PAUSE_MENU]: SCREENS.GAMEPLAY,
+    [SCREENS.PROFILE_EDIT]: SCREENS.MY_PROGRESS,
+    [SCREENS.SETTINGS]: SCREENS.MAIN_MENU,
+  };
   let lastScreen = null;
+  let noticeKey = '';
+  let noticeTimeout;
 
   function render(snapshot) {
     // 1. Toggle screen visibility
+    const confirmingMode = snapshot.currentScreen === SCREENS.MODE_CONFIRMATION;
+    const visibleScreen = confirmingMode ? SCREENS.MODE_SELECTION
+      : modalBackdrops[snapshot.currentScreen] ?? snapshot.currentScreen;
     screenEls.forEach((el, screenId) => {
-      el.hidden = screenId !== snapshot.currentScreen;
+      if (Object.hasOwn(modalBackdrops, screenId)) return;
+      el.hidden = screenId !== visibleScreen;
     });
 
     audio.setIntro(snapshot.currentScreen === SCREENS.INTRO_VIDEO);
@@ -118,11 +165,20 @@ export function createScreenManager({ navigationEngine, introPlayer, tracker, st
     if (lastScreen !== snapshot.currentScreen) {
       gameplay.sync(snapshot.currentScreen, snapshot.selectedMode?.id);
     }
+    const previousScreen = lastScreen;
+    const screenChanged = previousScreen !== snapshot.currentScreen;
     lastScreen = snapshot.currentScreen;
-    if (lastScreen === SCREENS.MY_PROGRESS) progress.render();
+    if (lastScreen === SCREENS.MY_PROGRESS) {
+      if (screenChanged && previousScreen !== SCREENS.PROFILE_EDIT) progress.reset();
+      progress.render();
+    }
+    if (screenChanged && lastScreen === SCREENS.HOW_TO_PLAY) showTutorialPage(0);
 
     // 3. Modals
-    const nextDialog = exitDialogs[snapshot.modal] ?? null;
+    const dialogName = confirmingMode ? 'mode-confirmation' : snapshot.modal
+      ?? (Object.hasOwn(modalBackdrops, snapshot.currentScreen) ? snapshot.currentScreen : null);
+    const nextDialog = dialogs[dialogName] ?? null;
+    if (confirmingMode) nextDialog.opener = document.getElementById(snapshot.selectedMode.id + '-play');
     if (nextDialog !== currentDialog) {
       const previousDialog = currentDialog;
       if (previousDialog) previousDialog.element.hidden = true;
@@ -133,7 +189,12 @@ export function createScreenManager({ navigationEngine, introPlayer, tracker, st
       }
       if (currentDialog) {
         currentDialog.element.hidden = false;
-        currentDialog.cancel.focus();
+        let focusTarget = currentDialog.initial ?? currentDialog.cancel;
+        if (currentDialog === dialogs['pause-menu']) {
+          if (previousDialog === dialogs['gameplay-exit']) focusTarget = previousDialog.opener;
+          if (previousScreen === SCREENS.HOW_TO_PLAY) focusTarget = document.getElementById('btn-pause-how-to-play');
+        }
+        focusTarget.focus();
       } else if (!previousDialog.opener.closest('[hidden]')) {
         previousDialog.opener.focus();
       } else {
@@ -143,28 +204,39 @@ export function createScreenManager({ navigationEngine, introPlayer, tracker, st
           heading.focus();
         }
       }
+    } else if (screenChanged && screenEls.get(visibleScreen)?.classList.contains('scene')) {
+      const heading = screenEls.get(visibleScreen).querySelector('h1, h2');
+      if (heading) {
+        heading.tabIndex = -1;
+        heading.focus();
+      }
     }
 
-    // 4. Notice banner
-    if (noticeEl && noticeTextEl) {
-      if (snapshot.notice && snapshot.notice.message) {
-        noticeEl.hidden = false;
-        noticeEl.dataset.type = snapshot.notice.type || 'info';
-        noticeTextEl.textContent = snapshot.notice.message;
-        if (retryIntroSaveBtn) {
-          retryIntroSaveBtn.hidden = !snapshot.notice.canRetryIntroSave;
-        }
-      } else {
-        noticeEl.hidden = true;
-        noticeTextEl.textContent = '';
-        if (retryIntroSaveBtn) retryIntroSaveBtn.hidden = true;
+    const noticeParent = currentDialog?.element.firstElementChild ?? screenEls.get(visibleScreen);
+    if (noticeParent && noticeOverlay.parentElement !== noticeParent) noticeParent.append(noticeOverlay);
+    const notice = snapshot.notice;
+    const nextNoticeKey = notice ? JSON.stringify(notice) : '';
+    if (nextNoticeKey !== noticeKey) {
+      clearTimeout(noticeTimeout);
+      noticeKey = nextNoticeKey;
+      const actionable = Boolean(notice && (notice.canRetryIntroSave || ['warning', 'error'].includes(notice.type)));
+      noticeEl.hidden = !notice;
+      noticeTextEl.textContent = notice?.message ?? '';
+      noticeEl.dataset.type = notice?.type ?? 'info';
+      noticeEl.classList.toggle('notice-transient', Boolean(notice && !actionable));
+      retryIntroSaveBtn.hidden = !notice?.canRetryIntroSave;
+      dismissNoticeBtn.hidden = !actionable;
+      if (notice && !actionable) {
+        noticeTimeout = setTimeout(() => {
+          navigationEngine.clearNotice();
+          noticeKey = '';
+          noticeEl.hidden = true;
+        }, 3200);
       }
     }
 
     // Mode confirmation and gameplay labels
     if (snapshot.selectedMode) {
-      if (modeNameEl) modeNameEl.textContent = snapshot.selectedMode.name;
-      if (modeDescEl) modeDescEl.textContent = snapshot.selectedMode.description;
       if (gameplayModeLabelEl) gameplayModeLabelEl.textContent = snapshot.selectedMode.name;
     }
 
@@ -178,13 +250,19 @@ export function createScreenManager({ navigationEngine, introPlayer, tracker, st
     // 7. Settings display
     if (snapshot.settings) {
       audio.update(snapshot.settings);
-      if (bgmVolumeInput) bgmVolumeInput.value = String(snapshot.settings.musicVolume);
+      if (bgmVolumeInput) {
+        bgmVolumeInput.value = String(snapshot.settings.musicVolume);
+        bgmVolumeInput.style.setProperty('--volume', bgmVolumeInput.value + '%');
+      }
       if (bgmVolumeValue) bgmVolumeValue.textContent = `${snapshot.settings.musicVolume}%`;
-      if (sfxVolumeInput) sfxVolumeInput.value = String(snapshot.settings.sfxVolume);
+      if (sfxVolumeInput) {
+        sfxVolumeInput.value = String(snapshot.settings.sfxVolume);
+        sfxVolumeInput.style.setProperty('--volume', sfxVolumeInput.value + '%');
+      }
       if (sfxVolumeValue) sfxVolumeValue.textContent = `${snapshot.settings.sfxVolume}%`;
       for (const [control, enabled] of [[bgmToggleStatus, snapshot.settings.musicEnabled],
         [sfxToggleStatus, snapshot.settings.sfxEnabled]]) {
-        control.textContent = enabled ? 'On' : 'Off';
+        control.textContent = enabled ? 'ON' : 'OFF';
         control.setAttribute('aria-pressed', String(enabled));
       }
     }
@@ -198,24 +276,45 @@ export function createScreenManager({ navigationEngine, introPlayer, tracker, st
   }
 
   // Welcome
-  bindClick('btn-welcome-start', () => render(navigationEngine.goToProfileRegister()));
+  bindClick('btn-welcome-start', () => render(navigationEngine.continueFromWelcome()));
+  bindClick('btn-register-back', () => render(navigationEngine.openWelcome()));
   bindClick('btn-welcome-how-to-play', () => render(navigationEngine.openHowToPlay()));
 
-  // Profile Registration
-  if (registerForm) {
-    registerForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      if (registerErrorEl) registerErrorEl.textContent = '';
-      const username = document.getElementById('reg-username')?.value ?? '';
-      const age = document.getElementById('reg-age')?.value ?? '';
-      const gradeLevel = Number(registerForm.querySelector('[name=gradeLevel]:checked')?.value);
-      const res = navigationEngine.registerProfile({ username, age, gradeLevel });
-      if (!res.ok && registerErrorEl) {
-        registerErrorEl.textContent = res.errors.join(' ');
-      }
-      render(res.state);
+  function bindProfileForm(form, warnings, save) {
+    let submitted = false;
+    const values = () => ({
+      username: form.elements.namedItem('username').value,
+      age: form.elements.namedItem('age').value,
+      gradeLevel: Number(form.querySelector('[name=gradeLevel]:checked')?.value),
     });
+    function showWarnings(errors = []) {
+      if (errors.length === warnings.children.length
+        && errors.every((message, index) => warnings.children[index].textContent === message)) return;
+      warnings.replaceChildren(...errors.map(message => {
+        const line = document.createElement('p');
+        line.textContent = message;
+        return line;
+      }));
+    }
+    form.addEventListener('input', () => {
+      if (submitted) showWarnings(validateProfileData(values()).errors);
+    });
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const result = save(values());
+      submitted = Boolean(result.errors?.length);
+      showWarnings(result.errors);
+      render(result.state);
+    });
+    return () => {
+      submitted = false;
+      showWarnings();
+    };
   }
+
+  const resetRegistrationWarnings = bindProfileForm(registerForm, registerErrorEl, navigationEngine.registerProfile);
+  const resetEditWarnings = bindProfileForm(editForm, editErrorEl, navigationEngine.saveProfileEdit);
+  bindClick('btn-register-back', resetRegistrationWarnings);
 
   // Main Menu
   bindClick('btn-menu-play', () => render(navigationEngine.openModeSelection()));
@@ -226,18 +325,8 @@ export function createScreenManager({ navigationEngine, introPlayer, tracker, st
 
   // Main Menu exit confirmation
   bindClick('btn-main-exit-cancel', () => render(navigationEngine.cancelMainMenuExit()));
-  bindClick('btn-main-exit-confirm', () => {
-    if (closeTabAdvisoryEl) closeTabAdvisoryEl.hidden = true;
-    render(navigationEngine.confirmMainMenuExit());
-  });
-
-  // Thanks for Playing
+  bindClick('btn-main-exit-confirm', () => render(navigationEngine.confirmMainMenuExit()));
   bindClick('btn-thanks-play-again', () => render(navigationEngine.playAgainFromThanks()));
-  bindClick('btn-thanks-close-tab', () => {
-    if (closeTabAdvisoryEl) {
-      closeTabAdvisoryEl.hidden = false;
-    }
-  });
 
   // Mode Selection & Confirmation
   document.querySelectorAll('[data-select-mode]').forEach((btn) => {
@@ -259,6 +348,14 @@ export function createScreenManager({ navigationEngine, introPlayer, tracker, st
 
   // How to Play (returns to origin)
   bindClick('btn-how-to-play-back', () => render(navigationEngine.closeHowToPlay()));
+  bindClick('tutorial-previous', () => {
+    showTutorialPage(tutorialIndex - 1);
+    if (tutorialPrevious.disabled) tutorialNext.focus();
+  });
+  bindClick('tutorial-next', () => {
+    showTutorialPage(tutorialIndex + 1);
+    if (tutorialNext.disabled) tutorialPrevious.focus();
+  });
 
   // My Progress & Profile Edit
   bindClick('btn-my-progress-back', () => render(navigationEngine.goToMainMenu()));
@@ -273,24 +370,10 @@ export function createScreenManager({ navigationEngine, introPlayer, tracker, st
         option.checked = Number(option.value) === snap.profile.gradeLevel;
       }
     }
-    if (editErrorEl) editErrorEl.textContent = '';
+    resetEditWarnings();
     render(snap);
   });
 
-  if (editForm) {
-    editForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      if (editErrorEl) editErrorEl.textContent = '';
-      const username = document.getElementById('edit-username')?.value ?? '';
-      const age = document.getElementById('edit-age')?.value ?? '';
-      const gradeLevel = Number(editForm.querySelector('[name=gradeLevel]:checked')?.value);
-      const res = navigationEngine.saveProfileEdit({ username, age, gradeLevel });
-      if (!res.ok && editErrorEl) {
-        editErrorEl.textContent = (res.errors || []).join(' ');
-      }
-      render(res.state);
-    });
-  }
   bindClick('btn-edit-profile-cancel', () => render(navigationEngine.cancelProfileEdit()));
 
   // Settings

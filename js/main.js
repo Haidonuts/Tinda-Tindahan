@@ -13,6 +13,7 @@ import { createProgressTracker } from './logic/progressMetrics.js';
 import { createStorageManager } from './data/storageManager.js';
 import { createNavigationEngine } from './logic/navigationEngine.js';
 import { createIntroPlayer } from './presentation/introPlayer.js';
+import { waitForStartup } from './presentation/startup.js';
 import { createScreenManager } from './presentation/screenManager.js';
 
 const storageManager = createStorageManager();
@@ -48,5 +49,13 @@ screenManager = createScreenManager({
   },
 });
 
-const initialState = navigationEngine.init();
+const initialState = navigationEngine.init({ showWelcome: true });
+const loading = document.getElementById('loading');
+await waitForStartup([
+  './assets/backgrounds/store_outside.png',
+  './assets/ui/play_button2.png',
+  './assets/ui/how_startbtn.png',
+], { onReady: () => { loading.dataset.ready = ''; } });
+loading.hidden = true;
+loading.setAttribute('aria-busy', 'false');
 screenManager.render(initialState);

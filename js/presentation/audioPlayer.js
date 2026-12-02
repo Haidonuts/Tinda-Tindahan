@@ -1,18 +1,33 @@
-export function createAudioPlayer(paths, makeAudio = path => new Audio(path), clock = {
+import { createShortEffects, SHORT_EFFECT_OFFSETS } from './shortEffects.js';
+
+function createMedia(path) {
+  const audio = new Audio();
+  audio.preload = 'none';
+  audio.src = path;
+  return audio;
+}
+
+export function createAudioPlayer(paths, makeAudio = createMedia, clock = {
   now: () => performance.now(),
   setInterval: (callback, delay) => setInterval(callback, delay),
   clearInterval: handle => clearInterval(handle),
-}) {
+}, shortEffects = makeAudio === createMedia ? createShortEffects(paths) : null) {
   const clips = Object.fromEntries(Object.entries(paths).map(([name, path]) => [name, makeAudio(path)]));
+  if (!shortEffects && makeAudio === createMedia) {
+    for (const name of Object.keys(SHORT_EFFECT_OFFSETS)) {
+      if (clips[name]) clips[name].preload = 'auto';
+    }
+  }
   const music = clips.background;
   const ending = clips.ending;
   if (music) music.loop = true;
   let settings;
   let unlocked = false;
-  let endingActive = false;
-  let endingAttempt = 0;
+  let foreground = null;
+  let holdingStory = false;
   let introActive = false;
   let fade = null;
+  let finishFade;
   let gain = 1;
 
   function play(clip) {
@@ -22,84 +37,159 @@ export function createAudioPlayer(paths, makeAudio = path => new Audio(path), cl
   function cancelFade() {
     if (fade !== null) clock.clearInterval(fade);
     fade = null;
+    const done = finishFade;
+    finishFade = undefined;
+    done?.();
+  }
+
+  function syncMusic() {
+    if (!music || !settings) return;
+    music.volume = gain * settings.musicVolume / 100;
+    if (!settings.musicEnabled || foreground || holdingStory || introActive) music.pause();
+    else if (unlocked && music.paused) play(music);
   }
 
   function update(next) {
     settings = next;
+    shortEffects?.setVolume(settings.sfxVolume / 100, settings.sfxEnabled);
     if (!settings.musicEnabled) {
       cancelFade();
       gain = 1;
     }
     for (const [key, clip] of Object.entries(clips)) {
-      if (key !== 'background' && key !== 'ending') {
-        clip.volume = settings.sfxVolume / 100;
-        if (!settings.sfxEnabled) clip.pause();
-      }
+      if (key === 'background') continue;
+      clip.volume = (key === 'ending' ? settings.musicVolume : settings.sfxVolume) / 100;
+      if (key !== 'ending' && !settings.sfxEnabled && clip !== foreground?.clip) clip.pause();
     }
-    if (ending) {
-      ending.volume = settings.musicVolume / 100;
-      if (endingActive && !settings.musicEnabled) {
-        ending.pause();
-        endingActive = false;
-        endingAttempt++;
-      }
+    if (foreground && !(foreground.name === 'ending' ? settings.musicEnabled : settings.sfxEnabled)) {
+      foreground.finish();
     }
-    if (music) {
-      music.volume = gain * settings.musicVolume / 100;
-      if (!settings.musicEnabled || endingActive || introActive) music.pause();
-      else if (unlocked && music.paused) play(music);
-    }
+    syncMusic();
   }
 
   function unlock() {
     unlocked = true;
-    if (settings) update(settings);
+    shortEffects?.resume();
+    syncMusic();
   }
 
   function effect(name) {
     const clip = clips[name];
     if (!clip || !settings?.sfxEnabled || !unlocked) return;
-    clip.currentTime = 0;
+    if (shortEffects?.play(name)) {
+      if (!clip.paused) clip.pause();
+      return;
+    }
+    clip.currentTime = SHORT_EFFECT_OFFSETS[name] ?? 0;
     play(clip);
   }
 
-  function resumeWithFade() {
-    if (!endingActive) return;
-    endingActive = false;
-    ending.pause();
-    if (!settings?.musicEnabled || !music) return;
+  function resumeWithFade(duration, initialGain = 0) {
     cancelFade();
-    gain = 0;
-    update(settings);
+    if (!settings?.musicEnabled || !music || !unlocked) {
+      syncMusic();
+      return Promise.resolve();
+    }
+    gain = initialGain;
+    syncMusic();
     const start = clock.now();
-    fade = clock.setInterval(() => {
-      gain = Math.min(1, (clock.now() - start) / 1000);
-      music.volume = gain * settings.musicVolume / 100;
-      if (gain === 1) cancelFade();
-    }, 30);
+    return new Promise(resolve => {
+      finishFade = resolve;
+      fade = clock.setInterval(() => {
+        gain = Math.min(1, initialGain + (1 - initialGain) * (clock.now() - start) / duration);
+        music.volume = gain * settings.musicVolume / 100;
+        if (gain === 1) cancelFade();
+      }, 30);
+    });
   }
 
-  ending?.addEventListener('ended', resumeWithFade);
-  ending?.addEventListener('error', resumeWithFade);
+  function playForeground(name, deferFade = false) {
+    const isEnding = name === 'ending';
+    const clip = clips[name];
+    if (foreground?.name === name) return foreground.done;
+    foreground?.finish(false);
+    holdingStory = deferFade;
+    if (!clip || !unlocked || !(isEnding ? settings?.musicEnabled : settings?.sfxEnabled)) {
+      return isEnding && !deferFade ? resumeWithFade(1500) : Promise.resolve();
+    }
+    cancelFade();
+    let resolve;
+    const done = new Promise(finish => { resolve = finish; });
+    let watchdog;
+    function finish(resume = true) {
+      if (foreground?.done !== done) return;
+      foreground = null;
+      clearTimeout(watchdog);
+      clip.removeEventListener('ended', onTerminal);
+      clip.removeEventListener('error', onTerminal);
+      clip.pause();
+      resolve(resume && !deferFade ? resumeWithFade(isEnding ? 1500 : 1000) : undefined);
+    }
+    const onTerminal = () => finish();
+    foreground = { name, clip, finish, done };
+    syncMusic();
+    clip.addEventListener('ended', onTerminal);
+    clip.addEventListener('error', onTerminal);
+    // A stalled media request may produce neither a rejection nor a terminal event.
+    watchdog = setTimeout(onTerminal, 20000);
+    watchdog?.unref?.();
+    try {
+      clip.currentTime = 0;
+      clip.play()?.catch(onTerminal);
+    } catch {
+      onTerminal();
+    }
+    return done;
+  }
 
-  function playEnding() {
+  function prepareEnding() {
+    holdingStory = true;
+    cancelFade();
+    foreground?.finish(false);
+    syncMusic();
+  }
+
+  function playEnding({ deferFade = false } = {}) {
+    if (foreground?.name === 'ending') return foreground.done;
+    prepareEnding();
     clips.success?.pause();
     clips.failure?.pause();
-    if (!ending || !settings?.musicEnabled || !unlocked) return;
-    cancelFade();
-    endingActive = true;
-    const attempt = ++endingAttempt;
-    update(settings);
-    ending.currentTime = 0;
-    ending.play()?.catch(() => {
-      if (attempt === endingAttempt) resumeWithFade();
-    });
+    return playForeground('ending', deferFade);
+  }
+
+  function finishEnding() {
+    holdingStory = false;
+    return resumeWithFade(1500);
+  }
+
+  function skipEnding() {
+    const initialGain = fade === null ? 0 : gain;
+    holdingStory = false;
+    foreground?.finish(false);
+    return resumeWithFade(500, initialGain);
+  }
+
+  function stopEnding() {
+    const waiting = holdingStory;
+    holdingStory = false;
+    if (foreground?.name === 'ending') {
+      foreground.finish(false);
+      resumeWithFade(1500);
+    }
+    else if (waiting) resumeWithFade(1500);
+  }
+
+  function stopOutcome() {
+    if (foreground && foreground.name !== 'ending') foreground.finish();
   }
 
   function setIntro(active) {
     introActive = active;
-    if (settings) update(settings);
+    syncMusic();
   }
 
-  return { unlock, update, effect, playEnding, setIntro };
+  return {
+    unlock, update, effect, playOutcome: playForeground, stopOutcome,
+    prepareEnding, playEnding, finishEnding, skipEnding, stopEnding, setIntro,
+  };
 }
