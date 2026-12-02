@@ -1,6 +1,6 @@
-import { CUSTOMER_ART, ENDING_BACKGROUNDS, MONEY_DISPLAY_ART, PRODUCT_ART, RESULTS_BANNERS } from '../data/assetPaths.js';
+import { CUSTOMER_ART, ENDING_BACKGROUNDS, MONEY_DISPLAY_ART, PRODUCT_ART, RESULTS_BANNERS, SCREEN_ART } from '../data/assetPaths.js';
 import { DENOMINATIONS } from '../logic/orderGenerator.js';
-import { INITIAL_CUSTOMER_DELAY_MS } from '../logic/sessionEngine.js';
+import { INITIAL_CUSTOMER_DELAY_MS, scoredEnding } from '../logic/sessionEngine.js';
 import { createStarRow } from './starRow.js';
 
 export function createPortraitSelector(random = Math.random) {
@@ -33,7 +33,7 @@ const REMINDERS = {
 const pesos = amount => '₱' + amount;
 const sum = pieces => pieces.reduce((total, piece) => total + piece, 0);
 
-export function createGameplayScreen(root, { onMenu, onProgress, onComplete, startSession, audio }) {
+export function createGameplayScreen(root, { onMenu, onProgress, onComplete, startSession, audio, assets }) {
   const field = name => root.querySelector('[data-game="' + name + '"]');
   const pause = root.querySelector('#btn-gameplay-pause');
   const character = field('character');
@@ -57,6 +57,39 @@ export function createGameplayScreen(root, { onMenu, onProgress, onComplete, sta
   let selectPortrait;
   let lastCustomer;
   let observedEncounters;
+  let assetWaitSince;
+  let preparedOutcome;
+  let missingTransactionArt;
+  const preparedCustomers = new Map();
+
+  function productArt(product, index, item) {
+    const art = PRODUCT_ART[product.id];
+    return Array.isArray(art) ? art[(index + item) % art.length] : art;
+  }
+
+  function prepareCustomer(index, priority) {
+    if (!assets || preparedCustomers.has(index)) return;
+    const preview = session.getCustomerPreview?.(index);
+    if (!preview) return;
+    const { order, temperament } = preview;
+    const portrait = selectPortrait(index, temperament);
+    const art = [portrait, ...order.items.map(({ product }, item) => productArt(product, index, item)),
+      ...order.paymentPieces.map(piece => MONEY_DISPLAY_ART[piece])];
+    if (index === 0) art.unshift(SCREEN_ART.gameplay);
+    preparedCustomers.set(index, { portrait, art, ticket: assets.request(art, priority) });
+  }
+
+  function customerReady(index) {
+    return preparedCustomers.get(index)?.ticket.ready() ?? true;
+  }
+
+  function prepareResults(state) {
+    if (!assets || preparedOutcome || state.encounters.length !== 10) return;
+    const outcome = state.mode === 'practice' ? 'practice' : scoredEnding(state.score);
+    preparedOutcome = outcome;
+    assets.request([SCREEN_ART.results[outcome], RESULTS_BANNERS[outcome]], 0);
+    audio.prepare?.(outcome === 'siesta' ? 'failure' : 'success');
+  }
 
   character.addEventListener('error', () => { character.hidden = true; });
 
@@ -256,13 +289,20 @@ export function createGameplayScreen(root, { onMenu, onProgress, onComplete, sta
     if (element.textContent !== text) element.textContent = text;
   }
 
+  function transactionArt(path, label = '') {
+    if (!missingTransactionArt?.has(path)) return artwork(path, label);
+    const substitute = document.createElement('span');
+    substitute.textContent = label;
+    if (label) substitute.className = 'game-payment-value';
+    return substitute;
+  }
+
   function drawOrder(order) {
     if (lastOrder === order) return;
     lastOrder = order;
     const items = order.items.map(({ product, quantity }, index) => {
       const item = document.createElement('li');
-      const art = PRODUCT_ART[product.id];
-      const path = Array.isArray(art) ? art[(lastCustomer + index) % art.length] : art;
+      const path = productArt(product, lastCustomer, index);
       const name = document.createElement('span');
       const price = document.createElement('span');
       const count = document.createElement('span');
@@ -270,11 +310,11 @@ export function createGameplayScreen(root, { onMenu, onProgress, onComplete, sta
       price.textContent = pesos(product.price);
       count.className = 'quantity';
       if (order.operation === 'multiplication') count.textContent = '× ' + quantity;
-      item.append(artwork(path), name, price, count);
+      item.append(transactionArt(path), name, price, count);
       return item;
     });
     field('items').replaceChildren(...items);
-    field('payment').replaceChildren(...order.paymentPieces.map(piece => artwork(MONEY_DISPLAY_ART[piece], pesos(piece))));
+    field('payment').replaceChildren(...order.paymentPieces.map(piece => transactionArt(MONEY_DISPLAY_ART[piece], pesos(piece))));
     write('purchase-total', pesos(order.total));
     write('payment-total', pesos(order.payment));
     write('needed', pesos(order.change));
@@ -285,7 +325,10 @@ export function createGameplayScreen(root, { onMenu, onProgress, onComplete, sta
     const active = state.phase === 'active';
     const between = state.phase === 'between';
     const firstWaiting = state.phase === 'arrival' && state.index === 0;
-    const present = !complete && !between && !firstWaiting;
+    const present = !complete && !between && !firstWaiting
+      && (state.phase !== 'arrival' || customerReady(state.index));
+    if (state.phase === 'active') prepareCustomer(state.index + 1, 2);
+    prepareResults(state);
     const scored = state.mode !== 'practice';
     for (const encounter of state.encounters.slice(observedEncounters)) {
       if (!encounter.served) audio.effect('timeUp');
@@ -296,6 +339,10 @@ export function createGameplayScreen(root, { onMenu, onProgress, onComplete, sta
     observedEncounters = state.encounters.length;
     if (present && state.index !== lastCustomer) {
       lastCustomer = state.index;
+      const prepared = preparedCustomers.get(state.index);
+      missingTransactionArt = prepared
+        ? new Set(prepared.art.filter(path => !prepared.ticket.available(path)))
+        : undefined;
       audio.effect('arrival');
     }
     const reminder = REMINDERS[state.reminder];
@@ -314,7 +361,11 @@ export function createGameplayScreen(root, { onMenu, onProgress, onComplete, sta
         const served = state.encounters.filter(encounter => encounter.served).length;
         field('result').setAttribute('data-outcome', outcome);
         field('result-banner').src = RESULTS_BANNERS[outcome];
-        if (scored) field('story-art').src = ENDING_BACKGROUNDS[outcome];
+        if (scored) {
+          assets?.request([ENDING_BACKGROUNDS[outcome]], 0);
+          audio.prepare?.('ending');
+          field('story-art').src = ENDING_BACKGROUNDS[outcome];
+        }
         write('result-title', outcome === 'practice' ? 'Practice Complete!'
           : outcome === 'playtime' ? 'Congratulations!' : 'Nice Try!');
         field('result-score').hidden = !scored;
@@ -336,11 +387,14 @@ export function createGameplayScreen(root, { onMenu, onProgress, onComplete, sta
       character.hidden = true;
       character.removeAttribute('src');
     } else {
-      const path = selectPortrait(state.index, state.customer.temperament);
-      if (character.getAttribute('src') !== path) {
+      const path = preparedCustomers.get(state.index)?.portrait ?? selectPortrait(state.index, state.customer.temperament);
+      if (missingTransactionArt?.has(path)) {
+        character.hidden = true;
+        character.removeAttribute('src');
+      } else if (character.getAttribute('src') !== path) {
         character.className = path.includes('_child') ? 'child'
           : path.includes('_elderly') ? 'elderly'
-          : path.endsWith('/patient_adult_female.png') ? 'padded-portrait' : '';
+          : /\/patient_adult_female\.[^.]+$/.test(path) ? 'padded-portrait' : '';
         character.src = path;
         character.hidden = false;
       }
@@ -387,14 +441,24 @@ export function createGameplayScreen(root, { onMenu, onProgress, onComplete, sta
 
   function advance() {
     if (!session) return;
-    session.tick(performance.now());
+    const now = performance.now();
+    session.tick(now, index => {
+      if (customerReady(index)) {
+        assetWaitSince = undefined;
+        return true;
+      }
+      assetWaitSince ??= now;
+      if (now - assetWaitSince < 1200) return false;
+      assetWaitSince = undefined;
+      return true;
+    });
     render(session.getSnapshot());
   }
 
   function sync(screen, mode) {
     const time = performance.now();
     clearTimers();
-    if (screen === 'gameplay') {
+    if (screen === 'gameplay' || (screen === 'intro-video' && assets)) {
       if (!session) {
         ending = false;
         field('story').hidden = true;
@@ -407,7 +471,17 @@ export function createGameplayScreen(root, { onMenu, onProgress, onComplete, sta
         observedEncounters = -1;
         selectPortrait = createPortraitSelector();
         session = startSession(mode, time);
+        preparedCustomers.clear();
+        assetWaitSince = undefined;
+        preparedOutcome = undefined;
+        prepareCustomer(0, 0);
         field('float').replaceChildren();
+      }
+      if (screen === 'intro-video') {
+        session.setPaused(true, time);
+        return;
+      }
+      if (session.getSnapshot().phase === 'arrival' && session.getSnapshot().index === 0) {
         const openingSession = session;
         openingTimer = setTimeout(() => {
           if (session === openingSession) advance();
@@ -427,6 +501,7 @@ export function createGameplayScreen(root, { onMenu, onProgress, onComplete, sta
       ending = false;
       field('story').hidden = true;
       session = null;
+      preparedCustomers.clear();
     }
   }
 

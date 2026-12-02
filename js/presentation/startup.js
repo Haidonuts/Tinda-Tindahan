@@ -10,7 +10,7 @@ export async function waitForStartup(paths, {
   load = decodeImage,
   wait = delay,
   minimum = 2500,
-  deadline = 5000,
+  deadline = 8500,
   onReady,
   fillDuration = 220,
   completionHold = 200,

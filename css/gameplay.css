@@ -1,5 +1,5 @@
 .scene-game {
-  --scene-image: url("../assets/backgrounds/inside_store_bg.png");
+  --scene-image: url("../assets/optimized/backgrounds/inside_store_bg.webp");
   /* The storefront occupies about 90% of the PNG width, with transparent space above the awning. */
   background-image: none;
   background-color: #ffe4a5;
@@ -123,6 +123,13 @@
   position: absolute; left: 38.5%; width: 23%; top: 37.7cqw;
   display: flex; align-items: flex-start; justify-content: center; flex-wrap: wrap; gap: .3cqw;
   pointer-events: none;
+}
+.game-payment-value {
+  padding: .12em .28em;
+  border-radius: .3em;
+  background: #fff0d7;
+  color: #492d1d;
+  font-size: max(10px, 1.5cqw);
 }
 .game-payment img, .game-selected img { height: 2.7cqw; max-width: 7cqw; object-fit: contain; }
 .game-selected img { height: 3.43cqw; max-width: 8.9cqw; }
@@ -311,7 +318,7 @@
 .game-dialog > div { position: relative; animation: dialog-fade 150ms ease-out both; text-align: center; }
 .game-pause-card {
   width: min(82vw, 59dvh, 510px); aspect-ratio: 3732 / 2264;
-  background: url("../assets/ui/pause_box.png") center / 100% 100% no-repeat;
+  background: url("../assets/optimized/ui/pause_box.webp") center / 100% 100% no-repeat;
 }
 .game-pause-actions {
   position: absolute;
@@ -353,8 +360,11 @@
 #modal-gameplay-description { display: grid; gap: .42em; }
 .game-exit-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 7%; align-items: center; margin-top: .48em; }
 .game-exit-actions .art-button { min-height: 44px; display: grid; place-items: center; }
-.game-exit-actions img { height: clamp(38px, 6cqw, 63px); margin-block: -.46em -.44em; }
-.game-exit-actions button:last-child img { width: 98%; }
+.game-exit-actions img {
+  height: clamp(38px, 6cqw, 63px);
+  margin-block: -.46em -.44em;
+  object-fit: contain;
+}
 @media (prefers-reduced-motion: reduce) {
   .game-dialog > div { animation: none; }
   .game-feedback span { animation-name: game-static-feedback; }

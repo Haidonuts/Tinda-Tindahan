@@ -19,7 +19,7 @@ export function createAudioPlayer(paths, makeAudio = createMedia, clock = {
     }
   }
   const music = clips.background;
-  const ending = clips.ending;
+  const prepared = new Set();
   if (music) music.loop = true;
   let settings;
   let unlocked = false;
@@ -142,6 +142,15 @@ export function createAudioPlayer(paths, makeAudio = createMedia, clock = {
     return done;
   }
 
+  function prepare(name) {
+    const clip = clips[name];
+    if (!clip || prepared.has(name) || !clip.paused || !settings) return;
+    if (!(name === 'ending' ? settings.musicEnabled : settings.sfxEnabled)) return;
+    prepared.add(name);
+    clip.preload = 'auto';
+    clip.load?.();
+  }
+
   function prepareEnding() {
     holdingStory = true;
     cancelFade();
@@ -190,6 +199,6 @@ export function createAudioPlayer(paths, makeAudio = createMedia, clock = {
 
   return {
     unlock, update, effect, playOutcome: playForeground, stopOutcome,
-    prepareEnding, playEnding, finishEnding, skipEnding, stopEnding, setIntro,
+    prepare, prepareEnding, playEnding, finishEnding, skipEnding, stopEnding, setIntro,
   };
 }

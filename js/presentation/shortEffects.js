@@ -29,14 +29,17 @@ export function createShortEffects(paths, { context = createContext(), load = re
   const playing = new Map();
   let resumeRequested = false;
 
-  for (const name of Object.keys(SHORT_EFFECT_OFFSETS)) {
-    if (!paths[name]) continue;
-    Promise.resolve()
+  function prepare(name) {
+    if (!paths[name]) return Promise.resolve();
+    return Promise.resolve()
       .then(() => load(paths[name]))
       .then(data => context.decodeAudioData(data))
       .then(buffer => buffers.set(name, buffer))
       .catch(() => {});
   }
+
+  Promise.all([prepare('click'), prepare('arrival')]).then(() =>
+    Promise.all(['correctAnswer', 'wrongAnswer', 'timeUp'].map(prepare)));
 
   function stop(name) {
     const previous = playing.get(name);

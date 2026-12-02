@@ -3,7 +3,7 @@
  * Wires Data -> Logic -> Presentation layers.
  */
 
-import { AUDIO_ASSETS } from './data/assetPaths.js';
+import { AUDIO_ASSETS, SCREEN_ART } from './data/assetPaths.js';
 import { createAudioPlayer } from './presentation/audioPlayer.js';
 import { PRODUCTS } from './data/productCatalog.js';
 import { generateOrders } from './logic/orderGenerator.js';
@@ -13,11 +13,13 @@ import { createProgressTracker } from './logic/progressMetrics.js';
 import { createStorageManager } from './data/storageManager.js';
 import { createNavigationEngine } from './logic/navigationEngine.js';
 import { createIntroPlayer } from './presentation/introPlayer.js';
+import { createAssetPreparation } from './presentation/assetPreparation.js';
 import { waitForStartup } from './presentation/startup.js';
 import { createScreenManager } from './presentation/screenManager.js';
 
 const storageManager = createStorageManager();
 const navigationEngine = createNavigationEngine(storageManager);
+const assets = createAssetPreparation();
 const audio = createAudioPlayer(AUDIO_ASSETS);
 document.addEventListener('click', event => {
   audio.unlock();
@@ -41,6 +43,7 @@ const introPlayer = createIntroPlayer({
 
 screenManager = createScreenManager({
   navigationEngine,
+  assets,
   introPlayer,
   audio,
   tracker: createProgressTracker(createSessionStore()),
@@ -51,11 +54,17 @@ screenManager = createScreenManager({
 
 const initialState = navigationEngine.init({ showWelcome: true });
 const loading = document.getElementById('loading');
-await waitForStartup([
-  './assets/backgrounds/store_outside.png',
-  './assets/ui/play_button2.png',
-  './assets/ui/how_startbtn.png',
-], { onReady: () => { loading.dataset.ready = ''; } });
+await waitForStartup(SCREEN_ART.welcome, {
+  load: path => assets.request([path], 0).done,
+  onReady: () => { loading.dataset.ready = ''; },
+});
+for (const image of document.querySelectorAll('.welcome-actions img')) {
+  const button = image.closest('button');
+  const fallback = () => button.classList.toggle('missing-art', !image.naturalWidth);
+  image.addEventListener('error', fallback);
+  image.addEventListener('load', fallback);
+  fallback();
+}
 loading.hidden = true;
 loading.setAttribute('aria-busy', 'false');
 screenManager.render(initialState);
