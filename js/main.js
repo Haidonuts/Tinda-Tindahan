@@ -3,7 +3,7 @@
  * Wires Data -> Logic -> Presentation layers.
  */
 
-import { AUDIO_ASSETS, SCREEN_ART } from './data/assetPaths.js';
+import { AUDIO_ASSETS, INTRO_ART, SCREEN_ART } from './data/assetPaths.js';
 import { createAudioPlayer } from './presentation/audioPlayer.js';
 import { PRODUCTS } from './data/productCatalog.js';
 import { generateOrders } from './logic/orderGenerator.js';
@@ -28,7 +28,20 @@ document.addEventListener('click', event => {
 
 let screenManager = null;
 
+const animation = new URLSearchParams(location.search).get('intro') === 'animated' ? {
+  element: document.getElementById('animated-intro'),
+  scene: document.querySelector('[data-screen="intro-video"]'),
+  gameplay: document.querySelector('[data-screen="gameplay"]'),
+  reducedMotion: matchMedia('(prefers-reduced-motion: reduce)'),
+  onPlaybackChange: audio.setAnimatedIntro,
+  onBubble: audio.playIntroBubble,
+  onBubbleCancel: audio.stopIntroBubble,
+  art: INTRO_ART,
+  prepare: (paths, priority) => assets.request(paths, priority),
+} : undefined;
+
 const introPlayer = createIntroPlayer({
+  animation,
   videoEl: document.getElementById('intro-video-el'),
   playBtn: document.getElementById('btn-play-intro'),
   skipBtn: document.getElementById('btn-skip-intro'),
@@ -68,3 +81,6 @@ for (const image of document.querySelectorAll('.welcome-actions img')) {
 loading.hidden = true;
 loading.setAttribute('aria-busy', 'false');
 screenManager.render(initialState);
+if (!initialState.profile?.introductionViewed || initialState.settings?.introPlayback === 'every-game') {
+  introPlayer.prepare(2);
+}

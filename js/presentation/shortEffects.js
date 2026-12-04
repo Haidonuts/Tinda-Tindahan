@@ -49,6 +49,7 @@ export function createShortEffects(paths, { context = createContext(), load = re
   }
 
   return {
+    stop,
     resume() {
       if (resumeRequested || context.state === 'running' || context.state === 'closed') return;
       resumeRequested = true;

@@ -101,6 +101,7 @@ export function createScreenManager({ navigationEngine, introPlayer, tracker, st
   const sfxVolumeValue = document.getElementById('setting-sfx-volume-value');
   const bgmToggleStatus = document.getElementById('setting-bgm-toggle-status');
   const sfxToggleStatus = document.getElementById('setting-sfx-toggle-status');
+  const introToggle = document.getElementById('setting-intro-toggle');
 
   const progress = createProgressScreen(screenEls.get(SCREENS.MY_PROGRESS), tracker);
   const retrySession = document.getElementById('retry-session-save');
@@ -272,17 +273,20 @@ export function createScreenManager({ navigationEngine, introPlayer, tracker, st
     if (snapshot.settings) {
       audio.update(snapshot.settings);
       if (bgmVolumeInput) {
+        bgmVolumeInput.disabled = !snapshot.settings.musicEnabled;
         bgmVolumeInput.value = String(snapshot.settings.musicVolume);
         bgmVolumeInput.style.setProperty('--volume', bgmVolumeInput.value + '%');
       }
       if (bgmVolumeValue) bgmVolumeValue.textContent = `${snapshot.settings.musicVolume}%`;
       if (sfxVolumeInput) {
+        sfxVolumeInput.disabled = !snapshot.settings.sfxEnabled;
         sfxVolumeInput.value = String(snapshot.settings.sfxVolume);
         sfxVolumeInput.style.setProperty('--volume', sfxVolumeInput.value + '%');
       }
       if (sfxVolumeValue) sfxVolumeValue.textContent = `${snapshot.settings.sfxVolume}%`;
       for (const [control, enabled] of [[bgmToggleStatus, snapshot.settings.musicEnabled],
-        [sfxToggleStatus, snapshot.settings.sfxEnabled]]) {
+        [sfxToggleStatus, snapshot.settings.sfxEnabled],
+        [introToggle, snapshot.settings.introPlayback === 'every-game']]) {
         control.textContent = enabled ? 'ON' : 'OFF';
         control.setAttribute('aria-pressed', String(enabled));
       }
@@ -407,6 +411,10 @@ export function createScreenManager({ navigationEngine, introPlayer, tracker, st
   bindClick('setting-sfx-toggle-status', () =>
     render(navigationEngine.updateSettings({ sfxEnabled: !navigationEngine.getSnapshot().settings.sfxEnabled })));
   bindClick('btn-settings-back', () => render(navigationEngine.goToMainMenu()));
+  bindClick('setting-intro-toggle', () => {
+    const { introPlayback } = navigationEngine.getSnapshot().settings;
+    render(navigationEngine.updateSettings({ introPlayback: introPlayback === 'every-game' ? 'first-game' : 'every-game' }));
+  });
   if (bgmVolumeInput) {
     bgmVolumeInput.addEventListener('input', (e) => {
       render(navigationEngine.updateSettings({ musicVolume: Number(e.target.value) }));
