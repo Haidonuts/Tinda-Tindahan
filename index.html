@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self'; style-src 'self'; media-src 'self'; img-src 'self';"
+  />
+  <title>Tinda-Tindahan!</title>
+  <meta name="theme-color" content="#f7d994" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./assets/icons/favicon-32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="preload" as="image" type="image/webp" href="./assets/optimized/backgrounds/store_outside.webp" fetchpriority="high" />
+  <link rel="stylesheet" href="./css/style.css" />
+  <link rel="stylesheet" href="./css/scenes.css" />
+  <link rel="stylesheet" href="./css/gameplay.css" />
+  <link rel="stylesheet" href="./css/animated-intro.css" />
+  <link rel="stylesheet" href="./css/game-results.css" />
+  <link rel="stylesheet" href="./css/support.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <div id="game-notifications" class="game-notifications">
+      <div id="pending-session-save" class="notice-banner" data-type="warning" hidden>
+        <span role="status">Could not save a completed session. Retry to add it to My Progress.</span>
+        <button id="retry-session-save" class="btn btn-secondary" type="button">Retry Session Save</button>
+      </div>
+      <div id="global-notice" class="notice-banner" hidden>
+        <span id="global-notice-text" role="status" aria-live="polite"></span>
+        <div class="notice-actions">
+          <button id="btn-retry-intro-save" type="button" class="btn btn-secondary" hidden>
+            Retry Save
+          </button>
+          <button id="btn-dismiss-notice" type="button" class="btn btn-ghost">Dismiss</button>
+        </div>
+      </div>
+    </div>
+
+    <section id="loading" class="scene scene-loading" aria-label="Loading game" aria-busy="true">
+      <img class="loading-backdrop" src="./assets/optimized/backgrounds/store_outside.webp" alt="" fetchpriority="high">
+      <div class="loading-content" role="status">
+        <span>Loading<span class="loading-dots" aria-hidden="true">...</span></span>
+        <div class="loading-track" aria-hidden="true"><div class="loading-fill"></div></div>
+      </div>
+    </section>
+
+    <section data-screen="welcome" class="screen scene scene-welcome" hidden>
+      <h1 class="visually-hidden">Tinda-Tindahan!</h1>
+      <div class="welcome-actions">
+        <button id="btn-welcome-start" class="art-button " type="button" aria-label="Play"><img src="./assets/optimized/ui/play_button2.webp" alt="" fetchpriority="high"></button>
+        <button id="btn-welcome-how-to-play" class="art-button " type="button" aria-label="How to Play"><img src="./assets/optimized/ui/how_startbtn.webp" alt="" fetchpriority="high"></button>
+      </div>
+    </section>
+
+    <!-- Player Information / Registration -->
+    <section data-screen="profile-register" class="screen scene scene-register" hidden>
+      <img class="scene-title" src="./assets/optimized/ui/tindahan_text.webp" alt="" loading="lazy">
+      <button id="btn-register-back" class="art-button scene-back" type="button" aria-label="Back"><img src="./assets/ui/back_button.png" alt="" loading="lazy"></button>
+      <div class="registration-panel">
+        <h2 class="visually-hidden">Player Information</h2>
+        <form id="form-profile-register" class="form-stack" novalidate>
+          <label class="field">
+            <span>Username</span>
+            <input id="reg-username" name="username" type="text" placeholder="Enter username" maxlength="30" required />
+          </label>
+          <label class="field">
+            <span>Age</span>
+            <input id="reg-age" name="age" type="number" placeholder="Enter age" min="1" max="100" step="1" required />
+          </label>
+          <fieldset class="grade-picker">
+            <legend>Grade Level</legend>
+            <div class="grade-options">
+              <label><input type="radio" name="gradeLevel" value="1"><span>1</span></label>
+              <label><input type="radio" name="gradeLevel" value="2"><span>2</span></label>
+              <label><input type="radio" name="gradeLevel" value="3"><span>3</span></label>
+              <label><input type="radio" name="gradeLevel" value="4"><span>4</span></label>
+              <label><input type="radio" name="gradeLevel" value="5"><span>5</span></label>
+              <label><input type="radio" name="gradeLevel" value="6"><span>6</span></label>
+            </div>
+          </fieldset>
+          <div id="register-error" class="error-text" role="alert"></div>
+          <button type="submit" class="art-button registration-start"><span aria-hidden="true">▶</span> Start</button>
+        </form>
+      </div>
+    </section>
+
+    <section data-screen="intro-video" class="screen scene scene-intro" aria-label="Introduction" hidden>
+      <h2 class="visually-hidden">Introduction</h2>
+      <video id="intro-video-el" class="intro-video"
+        src="./assets/video/Mother_asking_child_to_manage_9b943364.mp4"
+        playsinline muted preload="none"></video>
+      <div id="animated-intro" class="animated-intro" role="img"
+        aria-label="Nanay asks her child to look after the sari-sari store while she is away. The child happily agrees." hidden>
+        <img class="intro-store" data-intro-art="store" alt="">
+        <div class="intro-character intro-nanay">
+          <img data-intro-art="nanayStanding" alt="">
+          <img data-intro-art="nanayTalking" alt="">
+          <img data-intro-art="nanayPointing" alt="">
+          <img data-intro-art="nanayWaving" alt="">
+          <img data-intro-art="nanayWalking" alt="">
+        </div>
+        <div class="intro-character intro-child">
+          <img data-intro-art="childStanding" alt="">
+          <img data-intro-art="childListening" alt="">
+          <img data-intro-art="childNodding" alt="">
+          <img data-intro-art="childWaving" alt="">
+          <img data-intro-art="childWalking" alt="">
+          <img data-intro-art="childBack" alt="">
+        </div>
+        <div class="intro-bubble intro-request">
+          <img data-intro-art="leaving" alt="">
+        </div>
+        <div class="intro-bubble intro-request">
+          <img data-intro-art="storeBubble" alt="">
+        </div>
+        <div class="intro-bubble intro-agreement">
+          <img data-intro-art="agreeing" alt="">
+        </div>
+      </div>
+      <p id="intro-status-text" class="intro-status" aria-live="polite"></p>
+      <div class="intro-controls">
+        <button id="btn-play-intro" type="button" class="art-button" hidden>Play Introduction</button>
+        <button id="btn-skip-intro" type="button" class="art-button">Skip</button>
+      </div>
+    </section>
+
+    <section data-screen="main-menu" class="screen scene scene-menu" hidden>
+      <h1 class="visually-hidden">Main Menu</h1>
+      <img class="scene-title" src="./assets/optimized/ui/tindahan_text.webp" alt="" loading="lazy">
+      <div class="menu-actions">
+        <button id="btn-menu-play" class="art-button " type="button" aria-label="Play"><img src="./assets/optimized/ui/play_buttonmain.webp" alt="" loading="lazy"></button>
+        <button id="btn-menu-my-progress" class="art-button " type="button" aria-label="My Progress"><img src="./assets/optimized/ui/progress_mainbtn.webp" alt="" loading="lazy"></button>
+        <button id="btn-menu-how-to-play" class="art-button " type="button" aria-label="How to Play"><img src="./assets/optimized/ui/how_buttonmain.webp" alt="" loading="lazy"></button>
+        <div class="menu-bottom">
+          <button id="btn-menu-settings" class="art-button " type="button" aria-label="Settings"><img src="./assets/ui/settings_button.png" alt="" loading="lazy"></button>
+          <button id="btn-menu-exit" class="art-button " type="button" aria-label="Exit"><img src="./assets/ui/exit_buttonmain.png" alt="" loading="lazy"></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Thanks for Playing -->
+    <section data-screen="thanks-for-playing" class="screen scene support-thanks" hidden>
+      <div class="support-card thanks-card">
+        <h2>Thanks for Playing!</h2>
+        <p>Great job helping at the sari-sari store!</p>
+        <p>See you again soon!</p>
+        <button id="btn-thanks-play-again" type="button" class="art-button support-control">Play Again</button>
+        <p>You may now close this tab.</p>
+      </div>
+    </section>
+
+    <section data-screen="mode-selection" class="screen scene scene-modes" hidden>
+      <h2 class="visually-hidden">Select Game Mode</h2>
+      <button id="btn-mode-selection-back" class="art-button scene-back" type="button" aria-label="Back"><img src="./assets/ui/back_button.png" alt="" loading="lazy"></button>
+      <img class="modes-title" src="./assets/ui/ready_to_take_charge.png" alt="Ready to Take Charge?" loading="lazy">
+      <div class="mode-panels">
+        <section class="mode-panel" aria-label="Relaxed Mode">
+          <img src="./assets/ui/relaxed_box.png" alt="Easy mode. Customers are more patient, and you have more time to serve them. Take your time, solve the math, and keep your customers happy!" loading="lazy">
+          <button id="relaxed-play" class="art-button " type="button" data-select-mode="relaxed" aria-label="Play Relaxed Mode"><img src="./assets/ui/play_button_gamemode.png" alt="" loading="lazy"></button>
+        </section>
+        <section class="mode-panel" aria-label="Difficult Mode">
+          <img src="./assets/ui/difficult_box.png" alt="Customers get impatient faster, and time runs out sooner! Solve the math quickly and serve your customers before they leave." loading="lazy">
+          <button id="difficult-play" class="art-button " type="button" data-select-mode="difficult" aria-label="Play Difficult Mode"><img src="./assets/ui/play_button_gamemode.png" alt="" loading="lazy"></button>
+        </section>
+        <section class="mode-panel" aria-label="Practice Mode">
+          <img src="./assets/ui/practice_box.png" alt="Learning mode. Practice your math while serving customers! No timer, no rush. Take your time and learn!" loading="lazy">
+          <button id="practice-play" class="art-button " type="button" data-select-mode="practice" aria-label="Play Practice Mode"><img src="./assets/ui/play_button_gamemode.png" alt="" loading="lazy"></button>
+        </section>
+      </div>
+    </section>
+
+    <div id="modal-mode-confirmation" class="modal-backdrop" role="dialog" aria-modal="true"
+      aria-labelledby="mode-confirm-title" aria-describedby="mode-confirm-message" hidden>
+      <div class="modal-card mode-confirm-card">
+        <h2 id="mode-confirm-title">Confirm</h2>
+        <p id="mode-confirm-message">Are you sure you want to proceed with this game mode?</p>
+        <div class="mode-confirm-actions">
+          <button id="btn-mode-confirm-start" class="art-button " type="button" aria-label="Yes"><img src="./assets/ui/yes_button.png" alt="" loading="lazy"></button>
+          <button id="btn-mode-confirm-back" class="art-button " type="button" aria-label="No"><img src="./assets/ui/no_button.png" alt="" loading="lazy"></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Gameplay and session results -->
+    <section data-screen="gameplay" class="screen scene scene-game" hidden>
+      <h2 id="gameplay-mode-label" class="visually-hidden"></h2>
+      <div data-game="play" class="game-board">
+        <button id="btn-gameplay-pause" type="button" class="art-button game-pause" aria-label="Pause Game">
+          <img src="./assets/ui/pause_button.png" alt="">
+        </button>
+        <div class="game-progress">
+          <span class="game-progress-title" aria-hidden="true">CUSTOMERS</span>
+          <div data-game="stars" class="game-stars" role="img" aria-label="0 of 10 customers served"></div>
+        </div>
+        <div data-game="score" class="game-score"><span>SCORE:</span><output data-game="points" aria-label="Score">0</output></div>
+        <div class="game-window">
+          <img data-game="character" alt="" hidden>
+        </div>
+        <p data-game="customer" class="visually-hidden"></p>
+        <div data-game="patience" class="game-timer" hidden>
+          <output data-game="seconds" aria-label="Patience remaining"></output>
+          <div class="game-timer-track" aria-hidden="true"><div data-game="timer-fill"></div></div>
+        </div>
+        <div data-game="payment" class="game-payment" hidden></div>
+        <div data-game="float" class="game-feedback" aria-hidden="true"></div>
+        <p data-game="feedback" class="visually-hidden" role="status"></p>
+        <p data-game="reminder" class="game-reminder" role="status" hidden></p>
+        <div data-game="interaction" hidden>
+          <div data-game="numeric">
+            <section data-game="order-panel" class="game-order" aria-label="Products Bought">
+              <h3 class="game-panel-title">Products Bought</h3>
+              <ul data-game="items"></ul>
+              <div class="game-total"><span class="game-label answer">Total</span><span class="game-amount">₱<output data-game="total-answer" aria-label="Total answer"></output></span></div>
+            </section>
+            <section data-game="change-panel" class="game-change" aria-label="Calculate Change" hidden>
+              <h3 class="game-panel-title">Calculate Change</h3>
+              <dl>
+                                <div><dt class="game-label">Customer Payment</dt><dd class="game-amount" data-game="payment-total"></dd></div>
+<div><dt class="game-label">Total Purchase</dt><dd class="game-amount" data-game="purchase-total"></dd></div>
+                <div><dt class="game-label answer">Change</dt><dd class="game-amount">₱<output data-game="answer" aria-label="Change answer"></output></dd></div>
+              </dl>
+            </section>
+            <section class="game-calculator" aria-label="Calculator">
+              <h3 class="game-panel-title">Calculator</h3>
+              <div class="game-calculator-controls">
+                <output data-game="calculator" aria-label="Calculator display"></output>
+                <div data-game="keypad" class="game-keypad" role="group" aria-label="Calculator keypad"></div>
+              </div>
+            </section>
+          </div>
+          <section data-game="register" class="game-register" aria-label="Cash Register" hidden>
+            <h3 class="game-panel-title">Cash Register</h3>
+            <div class="game-register-grid">
+              <p class="game-register-value"><span>Change Needed</span><output data-game="needed" aria-label="Change Needed"></output></p>
+              <p class="game-register-value given"><span>Change Given</span><output data-game="given" aria-label="Change Given"></output></p>
+              <div data-game="money" class="game-denominations" role="group" aria-label="Change denominations"></div>
+              <div class="game-selected-group">
+                <div class="game-selected-title" aria-hidden="true">Selected Money</div>
+                <div data-game="selected" class="game-selected" role="group" aria-label="Selected Money" tabindex="0"></div>
+              </div>
+              <div data-game="register-actions" class="game-register-actions"></div>
+            </div>
+          </section>
+        </div>
+      </div>
+      <section data-game="result" class="game-results" aria-labelledby="game-results-title" hidden>
+        <h3 id="game-results-title" data-game="result-title" class="visually-hidden" tabindex="-1"></h3>
+        <img data-game="result-banner" class="game-results-banner" alt="">
+        <div class="game-results-panel">
+          <div data-game="result-score" class="game-result-score">
+            <span>FINAL SCORE</span>
+            <output data-game="final-points" aria-label="Final score"></output>
+          </div>
+          <p data-game="practice-message" class="game-practice-message" hidden>YOU HAVE COMPLETED ALL CUSTOMERS</p>
+          <div data-game="result-stars" class="game-stars game-result-stars" role="img"></div>
+          <p data-game="summary" class="game-results-summary"></p>
+        </div>
+        <button data-game="continue" class="art-button game-results-button" type="button" aria-label="Continue">
+          <img src="./assets/ui/continue_button.png" alt="" loading="lazy">
+        </button>
+        <button data-game="practice-menu" class="art-button game-results-button" type="button" aria-label="Go Back to Main Menu" hidden>
+          <img src="./assets/ui/main_menubtn.png" alt="" loading="lazy">
+        </button>
+      </section>
+      <section data-game="story" class="game-story" aria-labelledby="game-story-title" hidden>
+        <h3 id="game-story-title" data-game="story-title" class="visually-hidden" tabindex="-1"></h3>
+        <img data-game="story-art" class="game-story-art" alt="">
+        <div class="game-story-shade" aria-hidden="true"></div>
+        <p data-game="story-narrative" class="game-story-narrative" hidden></p>
+        <button data-game="story-skip" class="game-story-skip" type="button" aria-label="Skip story ending" hidden><span>Skip</span></button>
+        <div data-game="story-menu" class="game-story-menu">
+          <img class="game-story-banner" src="./assets/ui/Title_Banner.png" alt="Game Session Complete" loading="lazy">
+          <button data-game="menu" class="art-button" type="button" aria-label="Go to Main Menu" disabled>
+            <img src="./assets/ui/menu_button.png" alt="" loading="lazy">
+          </button>
+          <button data-game="progress" class="art-button" type="button" aria-label="See My Progress" disabled>
+            <img src="./assets/ui/seeprogress_button.png" alt="" loading="lazy">
+          </button>
+        </div>
+      </section>
+    </section>
+
+    <section data-screen="pause-menu" id="pause-dialog" class="modal-backdrop game-dialog" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
+      <div class="game-pause-card">
+        <h2 id="pause-title" class="visually-hidden">Game Paused</h2>
+        <div class="game-pause-actions">
+          <button id="btn-pause-resume" type="button" class="art-button pause-text-button" aria-label="Resume Game">▶ Resume</button>
+          <button id="btn-pause-exit-game" type="button" class="art-button pause-text-button" aria-label="Exit Game">Exit</button>
+          <button id="btn-pause-how-to-play" type="button" class="art-button" aria-label="How to Play"><img src="./assets/ui/how_toplaybtn.png" alt="" loading="lazy"></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- How to Play -->
+    <section data-screen="how-to-play" class="screen scene support-tutorial" hidden>
+      <header class="support-header">
+        <button id="btn-how-to-play-back" type="button" class="art-button support-back" aria-label="Back"><img src="./assets/ui/back_button.png" alt="" loading="lazy"></button>
+        <h2>How to Play</h2>
+      </header>
+      <div class="support-card tutorial-card">
+        <article class="tutorial-page" data-tutorial-page>
+          <h3>Your Mission</h3>
+          <p>Help Nanay manage the sari-sari store! Serve 10 customers by solving math problems and giving the correct change.</p>
+          <div class="tutorial-art" aria-hidden="true">
+            <img src="./assets/optimized/characters/svg_female.webp" alt="" loading="lazy">
+            <img src="./assets/characters/patient_child.png" alt="" loading="lazy">
+          </div>
+        </article>
+        <article class="tutorial-page" data-tutorial-page hidden>
+          <h3>Calculate the Total</h3>
+          <p>Add the prices of different products or multiply a product’s price by its quantity.</p>
+          <p class="tutorial-example">₱5 × 3 = ₱15.</p>
+          <div class="tutorial-art" aria-hidden="true">
+            <img src="./assets/optimized/products/mint_candies-tutorial.webp" alt="" loading="lazy">
+            <img src="./assets/optimized/ui/calculator.webp" alt="" loading="lazy">
+          </div>
+        </article>
+        <article class="tutorial-page" data-tutorial-page hidden>
+          <h3>Calculate the Change</h3>
+          <p>Subtract the total purchase from the customer’s payment.</p>
+          <p class="tutorial-example">₱50 − ₱15 = ₱35.</p>
+          <div class="tutorial-art" aria-hidden="true">
+            <img src="./assets/ui/fifty_bill.png" alt="" loading="lazy">
+            <img src="./assets/optimized/ui/calculator.webp" alt="" loading="lazy">
+          </div>
+        </article>
+        <article class="tutorial-page" data-tutorial-page hidden>
+          <h3>Give the Correct Change</h3>
+          <p>Select bills and coins that add up to the required change. Use Undo or Reset if you make a mistake.</p>
+          <p class="tutorial-example">₱20 + ₱10 + ₱5 = ₱35.</p>
+          <div class="tutorial-art" aria-hidden="true">
+            <img src="./assets/ui/twenty_coin.png" alt="" loading="lazy">
+            <img src="./assets/ui/ten_coin.png" alt="" loading="lazy">
+            <img src="./assets/ui/five_coin.png" alt="" loading="lazy">
+          </div>
+        </article>
+        <article class="tutorial-page" data-tutorial-page hidden>
+          <h3>Watch Customer Patience</h3>
+          <p>Customers have limited patience in timed modes. Wrong answers reduce their remaining time. You can try again while the customer is still waiting.</p>
+          <div class="tutorial-art" aria-hidden="true">
+            <img src="./assets/characters/impatient_adult_male.png" alt="" loading="lazy">
+            <div class="tutorial-timer">30 s <span></span></div>
+          </div>
+        </article>
+        <article class="tutorial-page" data-tutorial-page hidden>
+          <h3>Earn Points and Stars</h3>
+          <p>Earn points for correct answers and bonuses for completing transactions. Successfully serve a customer to earn a star.</p>
+          <p class="tutorial-example">Goal: 350 out of 500 points.</p>
+          <div class="tutorial-art" aria-hidden="true">
+            <img src="./assets/ui/score_box.png" alt="" loading="lazy">
+            <img src="./assets/ui/ten_stars.png" alt="" loading="lazy">
+          </div>
+        </article>
+        <article class="tutorial-page" data-tutorial-page hidden>
+          <h3>Choose Your Game Mode</h3>
+          <p>Relaxed gives you more time. Difficult offers harder problems and shorter timers. Practice lets you learn without time pressure or scoring.</p>
+          <div class="tutorial-art" aria-hidden="true">
+            <img src="./assets/ui/relaxed_box.png" alt="" loading="lazy">
+            <img src="./assets/ui/difficult_box.png" alt="" loading="lazy">
+            <img src="./assets/ui/practice_box.png" alt="" loading="lazy">
+          </div>
+        </article>
+        <article class="tutorial-page tutorial-endings" data-tutorial-page hidden>
+          <h3>Your Story Ending</h3>
+          <p>Your final score determines how your day ends!</p>
+          <div class="tutorial-ending-grid">
+            <section>
+              <img src="./assets/optimized/backgrounds/good_endingbg.webp" alt="" loading="lazy">
+              <h4>Playtime Unlocked!</h4>
+              <strong>350–500 points</strong>
+              <p>Great job! Nanay lets you play outside with your friends.</p>
+            </section>
+            <section>
+              <img src="./assets/optimized/backgrounds/bad_endingbg.webp" alt="" loading="lazy">
+              <h4>Siesta Time!</h4>
+              <strong>0–349 points</strong>
+              <p>Stay home for now and keep practicing your math skills!</p>
+            </section>
+          </div>
+          <p>Story endings are only available in Relaxed and Difficult modes.</p>
+        </article>
+        <nav class="tutorial-navigation" aria-label="Tutorial pages">
+          <button id="tutorial-previous" class="art-button support-control" type="button" disabled>Previous</button>
+          <output id="tutorial-page-number" aria-live="polite">1 / 8</output>
+          <button id="tutorial-next" class="art-button support-control" type="button">Next</button>
+        </nav>
+      </div>
+    </section>
+
+    <!-- Player profile and session history -->
+    <section data-screen="my-progress" class="screen scene support-progress" hidden>
+      <header class="support-header">
+        <button id="btn-my-progress-back" class="art-button support-back" type="button" aria-label="Back to Main Menu"><img src="./assets/ui/back_button.png" alt="" loading="lazy"></button>
+        <h2><img src="./assets/ui/progress_title.png" alt="My Progress" loading="lazy"></h2>
+      </header>
+      <div class="progress-grid">
+        <section class="support-card progress-profile">
+          <h3>My Profile</h3>
+          <img src="./assets/ui/profile.png" alt="" loading="lazy">
+          <dl>
+            <div><dt>Username</dt><dd id="progress-username"></dd></div>
+            <div><dt>Age</dt><dd id="progress-age"></dd></div>
+            <div><dt>Grade Level</dt><dd id="progress-grade"></dd></div>
+          </dl>
+          <button id="btn-open-profile-edit" type="button" class="art-button support-control">Edit Profile</button>
+        </section>
+        <section class="support-card progress-accuracy">
+          <h3 data-progress="accuracy-title">Overall Accuracy</h3>
+          <div class="progress-rings">
+            <div><div data-progress="first-ring" class="progress-ring first"><output data-progress="first"></output></div><p>First-Attempt Completion</p></div>
+            <div><div data-progress="eventual-ring" class="progress-ring eventual"><output data-progress="eventual"></output></div><p>Eventual Completion</p></div>
+          </div>
+          <section data-progress="trends" class="progress-trends" aria-labelledby="trend-caption" aria-describedby="trend-description">
+            <h4 id="trend-caption">Am I Getting Better?</h4>
+            <p id="trend-description" class="visually-hidden">This trend measures improvement in getting answers correct on the first try.</p>
+            <p><span data-progress="trend-arrow" data-trend-arrow aria-hidden="true"></span> <span data-progress="trend-message"></span></p>
+            <p data-progress="trend-note" class="trend-note"></p>
+          </section>
+          <p class="progress-strip"><span data-progress="games-label">Games Played:</span><span data-progress="games"></span></p>
+        </section>
+        <section class="support-card progress-skills">
+          <h3>My Math Skills</h3>
+          <div class="progress-skill subtraction"><label for="progress-subtraction">Subtraction</label><meter id="progress-subtraction" data-progress="subtraction-meter" min="0" max="100" value="0" hidden></meter><output data-progress="subtraction"></output></div>
+          <div class="progress-skill addition"><label for="progress-addition">Addition</label><meter id="progress-addition" data-progress="addition-meter" min="0" max="100" value="0" hidden></meter><output data-progress="addition"></output></div>
+          <div class="progress-skill multiplication"><label for="progress-multiplication">Multiplication</label><meter id="progress-multiplication" data-progress="multiplication-meter" min="0" max="100" value="0" hidden></meter><output data-progress="multiplication"></output></div>
+        </section>
+        <section class="support-card progress-history">
+          <header><h3>Recent Game Sessions</h3>
+            <div class="progress-mode-picker" data-progress="filter">
+              <button type="button" id="progress-mode" aria-haspopup="listbox" aria-expanded="false" aria-controls="progress-mode-options">
+                <span class="visually-hidden">Game mode: </span><span data-progress="filter-label">All Game Modes</span>
+              </button>
+              <div id="progress-mode-options" role="listbox" aria-label="Game mode" hidden>
+                <button type="button" role="option" data-mode="all" aria-selected="true" tabindex="-1">All Game Modes</button>
+                <button type="button" role="option" data-mode="relaxed" aria-selected="false" tabindex="-1">Relaxed Mode</button>
+                <button type="button" role="option" data-mode="difficult" aria-selected="false" tabindex="-1">Difficult Mode</button>
+              </div>
+            </div>
+          </header>
+          <p data-progress="warning" role="status" hidden>Some saved session data could not be read.</p>
+          <p data-progress="empty"><strong>No games played yet!</strong><span>Complete your first game in Relaxed or Difficult Mode to start tracking your progress.</span></p>
+          <p data-progress="empty-filter" hidden>No sessions in this game mode yet.</p>
+          <ul data-progress="history" aria-label="Saved scored sessions" tabindex="0"></ul>
+        </section>
+      </div>
+    </section>
+
+    <!-- Profile Edit (Reached only from My Progress) -->
+    <section data-screen="profile-edit" id="profile-edit-dialog" class="modal-backdrop game-dialog" role="dialog" aria-modal="true" aria-labelledby="profile-edit-title" hidden>
+      <div class="support-card support-dialog edit-card">
+        <h2 id="profile-edit-title">Edit Profile</h2>
+        <form id="form-profile-edit" class="form-stack" novalidate>
+          <label class="field">
+            <span>Username</span>
+            <input id="edit-username" name="username" type="text" maxlength="30" required />
+          </label>
+          <label class="field">
+            <span>Age</span>
+            <input id="edit-age" name="age" type="number" min="1" max="100" step="1" required />
+          </label>
+          <fieldset class="grade-picker">
+            <legend>Grade Level</legend>
+            <div class="grade-options">
+              <label><input type="radio" name="gradeLevel" value="1"><span>1</span></label>
+              <label><input type="radio" name="gradeLevel" value="2"><span>2</span></label>
+              <label><input type="radio" name="gradeLevel" value="3"><span>3</span></label>
+              <label><input type="radio" name="gradeLevel" value="4"><span>4</span></label>
+              <label><input type="radio" name="gradeLevel" value="5"><span>5</span></label>
+              <label><input type="radio" name="gradeLevel" value="6"><span>6</span></label>
+            </div>
+          </fieldset>
+          <div id="edit-error" class="error-text" role="alert"></div>
+          <div class="edit-actions">
+            <button type="submit" class="art-button support-control">Save Changes</button>
+            <button id="btn-edit-profile-cancel" type="button" class="art-button support-control support-exit">Exit</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- Audio Settings -->
+    <section data-screen="settings" id="settings-dialog" class="modal-backdrop game-dialog" role="dialog" aria-modal="true" aria-labelledby="settings-title" hidden>
+      <div class="support-card support-dialog settings-card">
+        <h2 id="settings-title"><img src="./assets/ui/settings_icon.png" alt="" loading="lazy"> Settings</h2>
+        <div class="audio-category">
+          <div class="audio-switch">
+            <h3><img src="./assets/ui/bgmusic_button.png" alt="" loading="lazy">Background Music</h3>
+            <button id="setting-bgm-toggle-status" aria-label="Background Music" class="art-button audio-toggle" type="button" aria-pressed="true">ON</button>
+          </div>
+          <label class="visually-hidden" for="setting-bgm-volume">Background Music Volume</label>
+          <div class="audio-level">
+            <input id="setting-bgm-volume" type="range" min="0" max="100" value="100">
+            <output id="setting-bgm-volume-value" for="setting-bgm-volume">100%</output>
+          </div>
+        </div>
+        <div class="audio-category">
+          <div class="audio-switch">
+            <h3><img src="./assets/ui/sound_button.png" alt="" loading="lazy">Sound Effects</h3>
+            <button id="setting-sfx-toggle-status" aria-label="Sound Effects" class="art-button audio-toggle" type="button" aria-pressed="true">ON</button>
+          </div>
+          <label class="visually-hidden" for="setting-sfx-volume">Sound Effects Volume</label>
+          <div class="audio-level">
+            <input id="setting-sfx-volume" type="range" min="0" max="100" value="100">
+            <output id="setting-sfx-volume-value" for="setting-sfx-volume">100%</output>
+          </div>
+        </div>
+        <div class="audio-category">
+          <div class="audio-switch">
+            <div>
+              <h3 id="setting-intro-label">Play Intro Every Game</h3>
+              <p id="setting-intro-help" class="intro-playback-help">When off, the intro plays only before your first game.</p>
+            </div>
+            <button id="setting-intro-toggle" aria-labelledby="setting-intro-label"
+              aria-describedby="setting-intro-help" class="art-button audio-toggle" type="button"
+              aria-pressed="false">OFF</button>
+          </div>
+        </div>
+        <button id="btn-settings-back" type="button" class="art-button support-control support-exit">Exit</button>
+      </div>
+    </section>
+
+    <!-- Main Menu exit confirmation -->
+    <div id="modal-main-menu-exit" class="modal-backdrop game-dialog" hidden role="dialog" aria-modal="true"
+      aria-labelledby="modal-main-menu-title" aria-describedby="modal-main-menu-description">
+      <div class="game-exit-card support-menu-exit">
+        <h3 id="modal-main-menu-title">EXIT</h3>
+        <p id="modal-main-menu-description">Are you sure you want to exit the game?</p>
+        <div class="game-exit-actions">
+          <button id="btn-main-exit-cancel" type="button" class="art-button" aria-label="Cancel"><img src="./assets/ui/cancel_button.png" alt="" loading="lazy"></button>
+          <button id="btn-main-exit-confirm" type="button" class="art-button" aria-label="Confirm Exit"><img src="./assets/ui/confirm_button.png" alt="" loading="lazy"></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Gameplay Exit Confirmation (Pause Menu -> Exit Game) -->
+    <div id="modal-gameplay-exit" class="modal-backdrop game-dialog" hidden role="dialog" aria-modal="true"
+      aria-labelledby="modal-gameplay-title" aria-describedby="modal-gameplay-description">
+      <div class="game-exit-card">
+        <h3 id="modal-gameplay-title">EXIT</h3>
+        <div id="modal-gameplay-description">
+          <p>If you leave now, your game progress will not be saved.</p>
+          <p>Are you sure you want to exit?</p>
+        </div>
+        <div class="game-exit-actions">
+          <button id="btn-gameplay-exit-cancel" type="button" class="art-button" aria-label="Cancel"><img src="./assets/ui/cancel_button.png" alt="" loading="lazy"></button>
+          <button id="btn-gameplay-exit-confirm" type="button" class="art-button" aria-label="Confirm Exit"><img src="./assets/ui/confirm_button.png" alt="" loading="lazy"></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
