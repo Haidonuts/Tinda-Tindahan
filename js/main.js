@@ -28,10 +28,13 @@ document.addEventListener('click', event => {
 
 let screenManager = null;
 
-const animation = new URLSearchParams(location.search).get('intro') === 'animated' ? {
-  element: document.getElementById('animated-intro'),
-  scene: document.querySelector('[data-screen="intro-video"]'),
-  gameplay: document.querySelector('[data-screen="gameplay"]'),
+const introScene = document.querySelector('[data-screen="intro-video"]');
+const animatedIntro = document.getElementById('animated-intro');
+const gameplayScene = document.querySelector('[data-screen="gameplay"]');
+const animation = animatedIntro && introScene && gameplayScene ? {
+  element: animatedIntro,
+  scene: introScene,
+  gameplay: gameplayScene,
   reducedMotion: matchMedia('(prefers-reduced-motion: reduce)'),
   onPlaybackChange: audio.setAnimatedIntro,
   onBubble: audio.playIntroBubble,
