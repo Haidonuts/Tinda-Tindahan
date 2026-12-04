@@ -26,6 +26,9 @@ export function createAudioPlayer(paths, makeAudio = createMedia, clock = {
   let foreground = null;
   let holdingStory = false;
   let introActive = false;
+  let animatedIntroActive = false;
+  let introGain = 1;
+  let introRamp = null;
   let fade = null;
   let finishFade;
   let gain = 1;
@@ -42,10 +45,14 @@ export function createAudioPlayer(paths, makeAudio = createMedia, clock = {
     done?.();
   }
 
+  function applyMusicVolume() {
+    if (music && settings) music.volume = gain * introGain * settings.musicVolume / 100;
+  }
+
   function syncMusic() {
     if (!music || !settings) return;
-    music.volume = gain * settings.musicVolume / 100;
-    if (!settings.musicEnabled || foreground || holdingStory || introActive) music.pause();
+    applyMusicVolume();
+    if (!settings.musicEnabled || foreground || holdingStory) music.pause();
     else if (unlocked && music.paused) play(music);
   }
 
@@ -74,6 +81,20 @@ export function createAudioPlayer(paths, makeAudio = createMedia, clock = {
   }
 
   function effect(name) {
+    if (!introActive) playEffect(name);
+  }
+
+  function playIntroBubble() {
+    if (animatedIntroActive) playEffect('click');
+  }
+
+  function stopIntroBubble() {
+    if (!animatedIntroActive) return;
+    shortEffects?.stop('click');
+    clips.click?.pause();
+  }
+
+  function playEffect(name) {
     const clip = clips[name];
     if (!clip || !settings?.sfxEnabled || !unlocked) return;
     if (shortEffects?.play(name)) {
@@ -97,7 +118,7 @@ export function createAudioPlayer(paths, makeAudio = createMedia, clock = {
       finishFade = resolve;
       fade = clock.setInterval(() => {
         gain = Math.min(1, initialGain + (1 - initialGain) * (clock.now() - start) / duration);
-        music.volume = gain * settings.musicVolume / 100;
+        applyMusicVolume();
         if (gain === 1) cancelFade();
       }, 30);
     });
@@ -193,12 +214,39 @@ export function createAudioPlayer(paths, makeAudio = createMedia, clock = {
   }
 
   function setIntro(active) {
+    if (introActive === active) return;
     introActive = active;
-    syncMusic();
+    if (active) {
+      if (settings) {
+        const volume = settings.sfxVolume / 100;
+        shortEffects?.setVolume(volume, false);
+        shortEffects?.setVolume(volume, settings.sfxEnabled);
+      }
+      for (const name of Object.keys(SHORT_EFFECT_OFFSETS)) clips[name]?.pause();
+    }
+  }
+
+  function setAnimatedIntro(active) {
+    if (animatedIntroActive === active) return;
+    animatedIntroActive = active;
+    if (introRamp !== null) clock.clearInterval(introRamp);
+    const from = introGain;
+    const target = active ? .4 : 1;
+    const duration = active ? 150 : 1500;
+    const started = clock.now();
+    introRamp = clock.setInterval(() => {
+      const progress = Math.min(1, (clock.now() - started) / duration);
+      introGain = from + (target - from) * progress;
+      applyMusicVolume();
+      if (progress === 1) {
+        clock.clearInterval(introRamp);
+        introRamp = null;
+      }
+    }, 25);
   }
 
   return {
     unlock, update, effect, playOutcome: playForeground, stopOutcome,
-    prepare, prepareEnding, playEnding, finishEnding, skipEnding, stopEnding, setIntro,
+    prepare, prepareEnding, playEnding, finishEnding, skipEnding, stopEnding, setIntro, setAnimatedIntro, playIntroBubble, stopIntroBubble,
   };
 }

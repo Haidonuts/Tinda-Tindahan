@@ -99,6 +99,7 @@ export function validateSettingsData(raw) {
     musicVolume: 100,
     sfxEnabled: true,
     sfxVolume: 100,
+    introPlayback: 'first-game',
   };
 
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
@@ -117,6 +118,7 @@ export function validateSettingsData(raw) {
       musicVolume: clampVol(raw.musicVolume, 100),
       sfxEnabled: typeof raw.sfxEnabled === 'boolean' ? raw.sfxEnabled : defaults.sfxEnabled,
       sfxVolume: clampVol(raw.sfxVolume, 100),
+      introPlayback: raw.introPlayback === 'every-game' ? 'every-game' : defaults.introPlayback,
     },
   };
 }

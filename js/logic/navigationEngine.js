@@ -138,12 +138,17 @@ export function createNavigationEngine(storageManager) {
   }
 
   /**
-   * Called ONLY when the 5-second intro finishes naturally or player clicks Skip.
+   * Called when the intro finishes naturally or the player skips it.
    * Never called merely because autoplay was blocked.
    * Proceeds directly to Gameplay in the previously selected mode.
    */
   function completeIntroduction() {
     if (state.currentScreen !== SCREENS.INTRO_VIDEO || !state.profile || !state.selectedMode) {
+      return getSnapshot();
+    }
+
+    if (state.profile.introductionViewed && !state.pendingIntroSave) {
+      state.currentScreen = SCREENS.GAMEPLAY;
       return getSnapshot();
     }
 
@@ -243,7 +248,8 @@ export function createNavigationEngine(storageManager) {
       return getSnapshot();
     }
     state.modal = null;
-    const needsIntro = !state.profile.introductionViewed && !state.pendingIntroSave;
+    const needsIntro = state.settings?.introPlayback === 'every-game'
+      || (!state.profile.introductionViewed && !state.pendingIntroSave);
     state.currentScreen = needsIntro ? SCREENS.INTRO_VIDEO : SCREENS.GAMEPLAY;
     return getSnapshot();
   }

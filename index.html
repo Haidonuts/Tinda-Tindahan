@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="./css/style.css" />
   <link rel="stylesheet" href="./css/scenes.css" />
   <link rel="stylesheet" href="./css/gameplay.css" />
+  <link rel="stylesheet" href="./css/animated-intro.css" />
   <link rel="stylesheet" href="./css/game-results.css" />
   <link rel="stylesheet" href="./css/support.css" />
 </head>
@@ -89,7 +90,35 @@
       <h2 class="visually-hidden">Introduction</h2>
       <video id="intro-video-el" class="intro-video"
         src="./assets/video/Mother_asking_child_to_manage_9b943364.mp4"
-        playsinline preload="none"></video>
+        playsinline muted preload="none"></video>
+      <div id="animated-intro" class="animated-intro" role="img"
+        aria-label="Nanay asks her child to look after the sari-sari store while she is away. The child happily agrees." hidden>
+        <img class="intro-store" data-intro-art="store" alt="">
+        <div class="intro-character intro-nanay">
+          <img data-intro-art="nanayStanding" alt="">
+          <img data-intro-art="nanayTalking" alt="">
+          <img data-intro-art="nanayPointing" alt="">
+          <img data-intro-art="nanayWaving" alt="">
+          <img data-intro-art="nanayWalking" alt="">
+        </div>
+        <div class="intro-character intro-child">
+          <img data-intro-art="childStanding" alt="">
+          <img data-intro-art="childListening" alt="">
+          <img data-intro-art="childNodding" alt="">
+          <img data-intro-art="childWaving" alt="">
+          <img data-intro-art="childWalking" alt="">
+          <img data-intro-art="childBack" alt="">
+        </div>
+        <div class="intro-bubble intro-request">
+          <img data-intro-art="leaving" alt="">
+        </div>
+        <div class="intro-bubble intro-request">
+          <img data-intro-art="storeBubble" alt="">
+        </div>
+        <div class="intro-bubble intro-agreement">
+          <img data-intro-art="agreeing" alt="">
+        </div>
+      </div>
       <p id="intro-status-text" class="intro-status" aria-live="polite"></p>
       <div class="intro-controls">
         <button id="btn-play-intro" type="button" class="art-button" hidden>Play Introduction</button>
@@ -460,7 +489,7 @@
             <h3><img src="./assets/ui/bgmusic_button.png" alt="" loading="lazy">Background Music</h3>
             <button id="setting-bgm-toggle-status" aria-label="Background Music" class="art-button audio-toggle" type="button" aria-pressed="true">ON</button>
           </div>
-          <label for="setting-bgm-volume">Background Music Volume</label>
+          <label class="visually-hidden" for="setting-bgm-volume">Background Music Volume</label>
           <div class="audio-level">
             <input id="setting-bgm-volume" type="range" min="0" max="100" value="100">
             <output id="setting-bgm-volume-value" for="setting-bgm-volume">100%</output>
@@ -471,10 +500,21 @@
             <h3><img src="./assets/ui/sound_button.png" alt="" loading="lazy">Sound Effects</h3>
             <button id="setting-sfx-toggle-status" aria-label="Sound Effects" class="art-button audio-toggle" type="button" aria-pressed="true">ON</button>
           </div>
-          <label for="setting-sfx-volume">Sound Effect Volume</label>
+          <label class="visually-hidden" for="setting-sfx-volume">Sound Effects Volume</label>
           <div class="audio-level">
             <input id="setting-sfx-volume" type="range" min="0" max="100" value="100">
             <output id="setting-sfx-volume-value" for="setting-sfx-volume">100%</output>
+          </div>
+        </div>
+        <div class="audio-category">
+          <div class="audio-switch">
+            <div>
+              <h3 id="setting-intro-label">Play Intro Every Game</h3>
+              <p id="setting-intro-help" class="intro-playback-help">When off, the intro plays only before your first game.</p>
+            </div>
+            <button id="setting-intro-toggle" aria-labelledby="setting-intro-label"
+              aria-describedby="setting-intro-help" class="art-button audio-toggle" type="button"
+              aria-pressed="false">OFF</button>
           </div>
         </div>
         <button id="btn-settings-back" type="button" class="art-button support-control support-exit">Exit</button>

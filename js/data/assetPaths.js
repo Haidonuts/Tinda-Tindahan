@@ -11,6 +11,24 @@ export const AUDIO_ASSETS = Object.freeze({
   ending: './assets/audio/ending_sound.mp3',
 });
 
+export const INTRO_ART = Object.freeze({
+  store: './assets/optimized/backgrounds/intro_store.png',
+  nanayStanding: './assets/intro/nanay_standing.webp',
+  childStanding: './assets/intro/child_standing.webp',
+  childWalking: './assets/intro/walking_child.webp',
+  childBack: './assets/intro/back_of_child.webp',
+  nanayTalking: './assets/intro/nanay_talking.webp',
+  nanayPointing: './assets/intro/nanay_pointing.webp',
+  nanayWaving: './assets/intro/nanay_waving.webp',
+  nanayWalking: './assets/intro/nanay_walking.webp',
+  childListening: './assets/intro/child_listening.webp',
+  childNodding: './assets/intro/child_nodding.webp',
+  childWaving: './assets/intro/child_waving.webp',
+  leaving: './assets/intro/bubble_nanay_leaving.webp',
+  storeBubble: './assets/intro/bubble_store.webp',
+  agreeing: './assets/intro/bubble_child_agreeing.webp',
+});
+
 export const PRODUCT_ART = Object.freeze({
   candy: Object.freeze([
     './assets/optimized/products/candy.webp',
