@@ -185,7 +185,17 @@ export function createIntroPlayer({ videoEl, playBtn, skipBtn, statusEl, animati
     setStatus('');
     if (animation) {
       videoEl.hidden = true;
-      if (await startAnimation(currentRun) || currentRun !== run) return;
+      try {
+        if (await startAnimation(currentRun)) return;
+      } catch {
+        if (currentRun === run) {
+          clearAnimationTimers();
+          animationImages = undefined;
+          animation.element.hidden = true;
+          animation.onPlaybackChange?.(false);
+        }
+      }
+      if (currentRun !== run) return;
       videoEl.hidden = false;
     }
     if (videoEl) {
