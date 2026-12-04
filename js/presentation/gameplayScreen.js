@@ -135,13 +135,15 @@ export function createGameplayScreen(root, { onMenu, onProgress, onComplete, sta
     }
     control.addEventListener('click', () => submit(action, value));
     parent.append(control);
+    return control;
   }
 
-  for (const digit of '789456123') button(keypad, digit, null, 'digit', digit);
-  button(keypad, 'Clear', null, 'clear');
-  button(keypad, '0', null, 'digit', '0');
-  button(keypad, 'Backspace', null, 'backspace');
-  button(keypad, 'Enter', null, 'enter');
+  const shortcuts = new Map();
+  for (const digit of '789456123') shortcuts.set(digit, button(keypad, digit, null, 'digit', digit));
+  shortcuts.set('Delete', button(keypad, 'Clear', null, 'clear'));
+  shortcuts.set('0', button(keypad, '0', null, 'digit', '0'));
+  shortcuts.set('Backspace', button(keypad, 'Backspace', null, 'backspace'));
+  shortcuts.set('Enter', button(keypad, 'Enter', null, 'enter'));
   for (const piece of [...DENOMINATIONS].reverse()) button(money, pesos(piece), MONEY_DISPLAY_ART[piece], 'piece', piece);
   const registerActions = field('register-actions');
   button(registerActions, 'Undo', null, 'undo');
@@ -149,18 +151,24 @@ export function createGameplayScreen(root, { onMenu, onProgress, onComplete, sta
   button(registerActions, 'Confirm', null, 'confirm');
 
   document.addEventListener('keydown', event => {
+    const control = shortcuts.get(event.key);
+    if (!control || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey
+      || event.shiftKey || event.isComposing || root.hidden || root.inert) return;
+    const target = event.target;
+    if (target?.isContentEditable || target?.closest?.('input, textarea, select, [role="textbox"]')) return;
+    if (event.key === 'Enter' && target?.closest?.('button, a[href], summary, [role="button"], [role="link"]')
+      && !keypad.contains(target)) return;
+
     const state = session?.getSnapshot();
-    if (root.hidden || root.inert || state?.phase !== 'active' || state.task === 'money'
-      || event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
-    const key = event.key;
-    if (/^\d$/.test(key)) {
-      event.preventDefault();
-      submit('digit', key);
-    } else if (key === 'Backspace' || key === 'Delete'
-      || (key === 'Enter' && !event.target.closest('button'))) {
-      event.preventDefault();
-      submit({ Backspace: 'backspace', Delete: 'clear', Enter: 'enter' }[key]);
+    if (state?.phase !== 'active' || (state.task !== 'total' && state.task !== 'change')) return;
+    event.preventDefault();
+    if (event.repeat) return;
+
+    if (!motion?.matches) {
+      control.animate([{ transform: 'scale(.98)' }, { transform: 'none' }], { duration: 120 });
     }
+    // Use the same click path for the answer, validation and audio.
+    control.click();
   });
 
   function enableStoryMenu() {
