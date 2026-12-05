@@ -21,3 +21,4 @@ export const PRODUCTS = Object.freeze([
   ['nestea', 'Nestea Bottle', 27],
   ['pocky', 'Pocky', 30],
 ].map(([id, name, price]) => Object.freeze({ id, name, price })));
+// Defines the product catalog and fixed item prices used in customer transactions.
