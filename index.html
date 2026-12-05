@@ -422,9 +422,27 @@
         </section>
         <section class="support-card progress-skills">
           <h3>My Math Skills</h3>
-          <div class="progress-skill subtraction"><label for="progress-subtraction">Subtraction</label><meter id="progress-subtraction" data-progress="subtraction-meter" min="0" max="100" value="0" hidden></meter><output data-progress="subtraction"></output></div>
-          <div class="progress-skill addition"><label for="progress-addition">Addition</label><meter id="progress-addition" data-progress="addition-meter" min="0" max="100" value="0" hidden></meter><output data-progress="addition"></output></div>
-          <div class="progress-skill multiplication"><label for="progress-multiplication">Multiplication</label><meter id="progress-multiplication" data-progress="multiplication-meter" min="0" max="100" value="0" hidden></meter><output data-progress="multiplication"></output></div>
+          <div class="progress-skill subtraction">
+            <label for="progress-subtraction">Subtraction</label>
+            <output data-progress="subtraction"></output>
+            <div class="skill-track">
+              <meter class="visually-hidden" id="progress-subtraction" data-progress="subtraction-meter" min="0" max="100" value="0" hidden></meter>
+            </div>
+          </div>
+          <div class="progress-skill addition">
+            <label for="progress-addition">Addition</label>
+            <output data-progress="addition"></output>
+            <div class="skill-track">
+              <meter class="visually-hidden" id="progress-addition" data-progress="addition-meter" min="0" max="100" value="0" hidden></meter>
+            </div>
+          </div>
+          <div class="progress-skill multiplication">
+            <label for="progress-multiplication">Multiplication</label>
+            <output data-progress="multiplication"></output>
+            <div class="skill-track">
+              <meter class="visually-hidden" id="progress-multiplication" data-progress="multiplication-meter" min="0" max="100" value="0" hidden></meter>
+            </div>
+          </div>
         </section>
         <section class="support-card progress-history">
           <header><h3>Recent Game Sessions</h3>

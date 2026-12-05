@@ -60,6 +60,7 @@ export function createProgressScreen(root, tracker) {
       const meter = field(kind + '-meter');
       meter.hidden = false;
       meter.value = value ?? 0;
+      meter.parentElement.style.setProperty('--skill-fill', meter.value + '%');
       meter.setAttribute('aria-hidden', String(value === null));
       field(kind).textContent = value === null ? '—' : value + '%';
       field(kind).title = first === null ? 'No data yet' : first + '% first-attempt · ' + value + '% eventual completion';
