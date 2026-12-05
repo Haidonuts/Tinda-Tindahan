@@ -81,6 +81,6 @@ export function createSessionStore(getStorage = () => window.localStorage) {
     records.sort((a, b) => b.completedAt - a.completedAt || a.id.localeCompare(b.id));
     return { records, unreadable };
   }
-
+// Manages the game session state throughout gameplay.
   return { save, load };
 }
