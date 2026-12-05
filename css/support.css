@@ -92,11 +92,24 @@
   border-radius: .55em;
   background: var(--skill-surface);
 }
-.progress-skill label { grid-column: 1 / -1; font-size: 1em; }
-.progress-skill meter { appearance: none; width: 100%; height: 1.16em; padding: 0; border: 1px solid #8c6443; border-radius: 1em; background: #fff1d7; overflow: hidden; }
-.progress-skill meter::-webkit-meter-bar { border: 0; border-radius: 1em; background: #fff1d7; }
-.progress-skill meter::-webkit-meter-optimum-value { border-radius: 1em; background: var(--skill-color); }
-.progress-skill meter::-moz-meter-bar { border-radius: 1em; background: var(--skill-color); }
+.progress-skill label { font-size: 1em; }
+.progress-skill output { justify-self: end; }
+.progress-skill .skill-track {
+  grid-column: 1 / -1;
+  position: relative;
+  height: 1.16em;
+  border: 1px solid #8c6443;
+  border-radius: 1em;
+  background: #fff1d7;
+  overflow: hidden;
+}
+.progress-skill .skill-track::before {
+  content: "";
+  display: block;
+  width: var(--skill-fill, 0%);
+  height: 100%;
+  background: var(--skill-color);
+}
 .progress-skill.subtraction { --skill-color: #549358; --skill-surface: #e1edce; }
 .progress-skill.addition { --skill-color: #5088b7; --skill-surface: #dcecf6; }
 .progress-skill.multiplication { --skill-color: #8663ac; --skill-surface: #ece1f4; }
